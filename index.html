@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0f141b">
+<meta name="format-detection" content="telephone=no">
 <title>日本経済政策シミュレーター 2026–2046</title>
 <style>
 :root{ --bg:#0f141b; --card:#18212d; --card2:#1d2836; --tx:#e8edf2; --sub:#9fb0c0; --ac:#4db6ff; --warn:#ffb454; --good:#63d68c; --bad:#ff6b6b; }
 *{box-sizing:border-box; margin:0; padding:0;}
 html,body{background:var(--bg); color:var(--tx); font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:15px;}
-body{padding-bottom:86px;}
-header{position:sticky; top:0; z-index:10; background:rgba(15,20,27,.92); backdrop-filter:blur(6px); border-bottom:1px solid #26313f; padding:10px 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom, 0px));}
+header{position:sticky; top:0; z-index:10; background:#0f141b; border-bottom:1px solid #26313f; padding:10px 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
 #yearLabel{font-size:19px; font-weight:700; color:var(--ac);}
 #scorePreview{color:var(--sub); font-size:13px;}
 .hdr-btns{margin-left:auto; display:flex; gap:6px;}
@@ -43,7 +46,8 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #savebox textarea{width:100%; min-height:70px; background:#11161e; color:#cfe3f5; border:1px solid #33445a; border-radius:8px; padding:8px; font-size:11px; margin:8px 0;}
 #savebox .row{display:flex; gap:8px; flex-wrap:wrap;}
 #saveInfo{font-size:12px; color:var(--sub);}
-#bottombar{position:fixed; bottom:0; left:0; right:0; z-index:10; background:rgba(15,20,27,.95); backdrop-filter:blur(6px); border-top:1px solid #26313f; padding:10px 12px; display:flex; gap:10px; align-items:center;}
+#bottombar{position:fixed; bottom:0; left:0; right:0; z-index:10; background:#0f141b; border-top:1px solid #26313f; padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); display:flex; gap:10px; align-items:center;}
+.hdr-btns .stepbtn{background:var(--ac); color:#06213a; font-weight:800;}
 #btnStep{flex:1; background:var(--ac); color:#06213a; font-weight:800; font-size:17px; padding:13px; border-radius:10px; border:none;}
 #saveStatus{font-size:12px; color:var(--sub); white-space:nowrap;}
 #overlay{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
@@ -69,7 +73,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <header>
   <div id="yearLabel">2026年</div>
   <div id="scorePreview"></div>
-  <div class="hdr-btns"><button id="btnHelp">遊び方</button><button id="btnNew">新ゲーム</button></div>
+  <div class="hdr-btns"><button id="btnStepTop" class="stepbtn">▶ 進む</button><button id="btnHelp">遊び方</button><button id="btnNew">新ゲーム</button></div>
 </header>
 <main>
   <div class="rightcol">
@@ -477,8 +481,9 @@ function renderHeader(){
   var idx = Math.round(realIdxRow(S.hist[S.hist.length-1]));
   document.getElementById('scorePreview').textContent = '購買力指数 ' + idx + ' ／ ' + (20-S.year) + '年残り';
   var btn = document.getElementById('btnStep');
-  if (finished){ btn.disabled = true; btn.textContent = '終了（2046年）'; }
-  else { btn.disabled = false; btn.textContent = '▶ ' + (2026+S.year+1) + '年へ進む'; }
+  var btnT = document.getElementById('btnStepTop');
+  if (finished){ btn.disabled = true; btn.textContent = '終了（2046年）'; btnT.disabled = true; btnT.textContent = '終了'; }
+  else { btn.disabled = false; btn.textContent = '▶ ' + (2026+S.year+1) + '年へ進む'; btnT.disabled = false; btnT.textContent = '▶ ' + (2026+S.year+1) + '年'; }
 }
 function renderAll(){ renderHeader(); renderKpis(); renderLog(); }
 
@@ -529,6 +534,7 @@ function importSave(){
 }
 
 document.getElementById('btnStep').addEventListener('click', advanceYear);
+document.getElementById('btnStepTop').addEventListener('click', advanceYear);
 document.getElementById('btnNew').addEventListener('click', function(){ if (confirm('現在の実験を捨てて新規開始しますか？')) newGame(); });
 document.getElementById('btnExport').addEventListener('click', exportSave);
 document.getElementById('btnImport').addEventListener('click', importSave);
