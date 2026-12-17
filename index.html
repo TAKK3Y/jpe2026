@@ -232,7 +232,7 @@ function stepGame(S, P, seedIn){
   var t = S.year + 1;
   var eduStock = S.eduStock*0.92 + P.educ*16;
   var rdStock = S.rdStock*0.92 + P.rd*22;
-  var gProd = clamp(0.25 + 0.008*(rdStock-100) + 0.005*(eduStock-100) + 0.004*(P.openness-70) + E.p - Math.max(0,(S.gApplied-26))*0.15, 0, 2.3);
+  var gProd = clamp(0.25 + 0.008*(rdStock-100) + 0.005*(eduStock-100) + 0.004*(P.openness-70) + E.p - Math.max(0,(S.gApplied-26))*0.15 - 0.002*Math.max(0, debtPct0-250), 0, 2.3);
   var rp = Math.max(0, debtPct0 - 250) * 0.02;
   var jgb = Math.max(P.rate,0) + 0.9 + rp;
   var part = participation(P);
@@ -245,7 +245,7 @@ function stepGame(S, P, seedIn){
   var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv - 0.08*Math.max(0,(S.gApplied-26)), 0, 6.5);
   var K = S.K * (1 + invG/100);
   var potential = gProd + 0.7*laborG + 0.3*invG;
-  var benefits = 112 * (P.benefit/100) * (S.cpi/100) * (pop/S.pop);
+  var benefits = 112 * (P.benefit/100) * (S.cpi/100) * (pop/S.pop) * (1 - 0.03*Math.min(2, P.immig/1000));
   var goods = (P.infra+P.educ+P.rd+P.defense)/100*nominal0 + 12*(S.cpi/100);
   var Gshare = (benefits+goods)/nominal0*100;
   var dir = P.income + 5 + P.ssi;
@@ -265,7 +265,7 @@ function stepGame(S, P, seedIn){
              + (P.fxInt===1 ? -3 : (P.fxInt===2 ? 3 : 0));
   var fx = clamp(S.fx * (1 + fxMove/100), 90, 240);
   var fxChg = (fx - S.fx)/S.fx*100;
-  var pi = clamp(0.55*S.pi + 0.45*(2.0 + 0.8*(g-potential) + 0.28*fxChg
+  var pi = clamp(0.55*S.pi + 0.45*(1.8 + 0.8*(g-potential) + 0.28*fxChg
              + 0.8*Math.max(0,P.consumption-S.conApplied) - 0.8*Math.max(0,S.conApplied-P.consumption) + 0.015*Math.max(0,debtPct0-350) + E.i), -3, 40);
   var cpi = S.cpi * (1 + pi/100);
   var wageG = clamp(0.35 + gProd + 0.7*pi + 0.30*Math.min(2.5, Math.max(0,uTarget-u)) + 0.15*Math.max(0,g-potential) + E.wage, 0, 14);
@@ -298,14 +298,15 @@ function computeResult(S){
   var baseReal = INIT0.dpcPC / INIT0.cpi;
   var score = Math.round(S.dpcPC / S.cpi / baseReal * 100);
   var penalty = 0, notes = [];
-  if (S.debtPeak > 600){ penalty += 70; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
+  if (S.debtPeak > 800){ penalty += 105; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
+  else if (S.debtPeak > 600){ penalty += 70; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
   else if (S.debtPeak > 420){ penalty += 38; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
   else if (S.debtPeak > 340){ penalty += 26; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
   else if (S.debtPeak > 300){ penalty += 12; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
   if (S.cpi > 200){ var ip = Math.min(60, Math.round((S.cpi-200)*0.22)); penalty += ip; notes.push('高インフレ（物価 ' + (S.cpi/100).toFixed(1) + '倍）'); }
   if (penalty) notes.push('ペナルティ −' + penalty);
   score -= penalty;
-  var band = score>=240?'S':score>=195?'A':score>=155?'B':score>=115?'C':score>=75?'D':'E';
+  var band = score>=235?'S':score>=185?'A':score>=140?'B':score>=90?'C':score>=45?'D':'E';
   var bandText = {S:'黄金時代を築いた',A:'豊かさの拡大に成功',B:'安定成長を保った',C:'小幅な改善にとどまった',D:'ほぼ現状維持',E:'購買力は後退した'}[band];
   return {score:score, band:band, bandText:bandText, notes:notes, debtPeak:S.debtPeak, cpi:S.cpi, fx:S.fx, pop:S.pop, realGdp:S.realGdp, u:S.u};
 }
