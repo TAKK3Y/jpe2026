@@ -616,7 +616,17 @@ function startYearClock(){
   timerId = setTimeout(tickYear, curDur());
 }
 function tickYear(){ if (finished || !playing) return; advanceYear(); if (!finished && playing) startYearClock(); }
-function setPlaying(v){ playing = v && !finished; updatePlayUI(); startYearClock(); }
+function resumeYearClock(){
+  clearTimeout(timerId);
+  if (finished || !playing) return;
+  var remain = deadline - Date.now();
+  if (remain <= 0) tickYear(); else timerId = setTimeout(tickYear, remain);
+}
+function setPlaying(v){
+  playing = v && !finished;
+  if (playing){ deadline = Date.now() + Math.max(300, (1-Math.min(1,lastFrac)) * curDur()); }
+  updatePlayUI(); resumeYearClock();
+}
 function yearFrac(){ return lastFrac; }
 var lastFrac = 0;
 function updateSeekUI(){
@@ -692,7 +702,7 @@ function showResult(deth){
   '</div>';
 }
 function closeOverlay(){ document.getElementById('overlay').hidden = true; }
-function newGame(){ freshGame(); try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); playing = true; updatePlayUI(); startYearClock(); }
+function newGame(){ freshGame(); try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); speed = 1; lastFrac = 0; playing = false; updatePlayUI(); }
 
 function exportSave(){
   var payload = saveGame();
@@ -719,11 +729,12 @@ document.getElementById('btnPlay').addEventListener('click', function(){ setPlay
     btn.addEventListener('click', function(){
       speed = +btn.dataset.s;
       try { localStorage.setItem(LSKEY+'_spd', String(speed)); } catch(e){}
-      updatePlayUI(); startYearClock();
+      if (playing && !finished) deadline = Date.now() + Math.max(300, (1-Math.min(1,lastFrac)) * curDur());
+      resumeYearClock(); updatePlayUI();
     });
   })(els[i]);
 })();
-document.addEventListener('visibilitychange', function(){ if (document.hidden){ clearTimeout(timerId); } else { startYearClock(); } });
+document.addEventListener('visibilitychange', function(){ if (document.hidden){ clearTimeout(timerId); } else { resumeYearClock(); } });
 requestAnimationFrame(function seekAnim(){ updateSeekUI(); requestAnimationFrame(seekAnim); });
 document.getElementById('btnNew').addEventListener('click', function(){ if (confirm('現在の実験を捨てて新規開始しますか？')) newGame(); });
 document.getElementById('btnExport').addEventListener('click', exportSave);
@@ -746,7 +757,7 @@ document.getElementById('btnHelp').addEventListener('click', function(){
 if (!loadGame()) freshGame();
 buildKpis(); renderPolicies(); renderAll();
 if (finished) showResult();
-playing = !finished; updatePlayUI(); startYearClock();
+playing = false; speed = 1; lastFrac = 0; updatePlayUI();
 </script>
 </body>
 </html>
