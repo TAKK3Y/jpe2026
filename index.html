@@ -358,9 +358,11 @@ function unpackSave(o){
   if (o.p.length!==POL.length && o.p.length!==14) return null;
   if (o.s.length!==SKEYS.length && o.s.length!==22 && o.s.length!==21) return null;
   var P = {};
-  POL.forEach(function(d,i){ P[d.k] = (i < o.p.length) ? o.p[i]/PK[d.k] : d.def; });
-  var S = {active:o.e||[], hist:o.h||[], year:o.y, dec:{}, q:null};
-  SKEYS.forEach(function(k,i){ S[k] = (i < o.s.length) ? o.s[i]/SCALES[i] : 0; });
+  POL.forEach(function(d,i){ var raw = (i < o.p.length) ? o.p[i] : NaN; P[d.k] = (typeof raw==='number' && isFinite(raw)) ? Math.min(d.max, Math.max(d.min, raw/PK[d.k])) : d.def; });
+  var S = {active:Array.isArray(o.e)?o.e.filter(function(a){return Array.isArray(a)&&a.length===2;}) :[], hist:Array.isArray(o.h)?o.h.filter(function(r){return Array.isArray(r)&&r.length>=6 && r.every(function(n){return typeof n==='number' && isFinite(n);});}) :[], year:0, dec:{}, q:null};
+  if (!S.hist.length) S.hist = [INIT0.hist[0].slice()];
+  if (typeof o.y==='number' && isFinite(o.y)) S.year = Math.min(YEARS, Math.max(0, Math.floor(o.y)));
+  SKEYS.forEach(function(k,i){ var raw = (i < o.s.length) ? o.s[i] : NaN; S[k] = (typeof raw==='number' && isFinite(raw)) ? raw/SCALES[i] : (k in INIT0 ? INIT0[k] : 0); });
   (o.d||[]).forEach(function(pair){ if (pair && pair.length===2) S.dec[pair[0]] = pair[1]; });
   S.q = POL.map(function(d){ return P[d.k]; });
   return {S:S, P:P, rngState:o.r>>>0};
