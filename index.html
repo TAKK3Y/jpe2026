@@ -35,9 +35,7 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 #log li{background:var(--card2); border-left:3px solid #33445a; border-radius:6px; padding:7px 10px; margin-bottom:6px; font-size:13.5px;}
 #log li.ev{border-left-color:var(--warn);}
 #log li .ev-why{color:var(--sub); font-size:.82em; margin-top:2px;}
-#log li.sum{border-left-color:var(--ac); color:var(--sub);}
 #log li.empty{color:var(--sub); border-left-color:#33445a;}
-#log li .rem{color:var(--warn); font-weight:700; white-space:nowrap;}
 .evopt{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
 .optbtn{background:#1a2330; border:1px solid #33445a; color:#cfd8e3; border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer;}
 .optbtn:hover{border-color:#4a5b70;}
@@ -608,7 +606,6 @@ function setPlaying(v){
   if (playing){ deadline = Date.now() + Math.max(300, (1-Math.min(1,lastFrac)) * curDur()); }
   updatePlayUI(); resumeYearClock();
 }
-function yearFrac(){ return lastFrac; }
 var lastFrac = 0;
 function updateSeekUI(){
   if (!window.S || !window.S.hist) return;
@@ -635,16 +632,6 @@ function showResult(){
   var ov = document.getElementById('overlay');
   ov.hidden = false;
   var hist = S.hist || [];
-  var baseReal = INIT0.dpcPC / INIT0.cpi;
-  var incOk = (S.dpcPC / S.cpi) >= 1.3 * baseReal;
-  var popOk = S.pop >= 0.98 * INIT0.pop;
-  var fxOk = S.fx >= 145 && S.fx <= 185;
-  var priceOk = true;
-  if (hist.length >= 11){
-    var c0 = hist[hist.length-11][1], c1 = hist[hist.length-1][1];
-    var ychg = Math.pow(c1/c0, 1/10) - 1;
-    priceOk = ychg > -0.01 && ychg < 0.045;
-  }
   ov.innerHTML = '<div class="panel">' +
    '<h3>' + (YEAR0+YEARS) + '年 — ' + YEARS + '年の結末' + '</h3>'+
        '<div id="bigScore">'+r.score+' <small style="font-size:15px;color:#9fb0c0">購買力指数 (2026=100)</small></div>'+
