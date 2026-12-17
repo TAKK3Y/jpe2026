@@ -115,7 +115,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <div id="bottombar">
   <div id="seekrow"><div id="seektrack"><div id="seekfill"></div></div><span id="seekLab"></span></div>
   <div id="ctlrow">
-    <button id="btnPlay">⏸ 一時停止</button>
+    <button id="btnPlay">一時停止</button>
     <button class="spd" data-s="1">1×</button><button class="spd" data-s="2">2×</button><button class="spd" data-s="5">5×</button><button class="spd" data-s="10">10×</button>
     <span id="saveStatus"></span>
   </div>
@@ -521,7 +521,7 @@ var playing = true, timerId = null, deadline = 0;
 function curDur(){ return 60000/speed; }
 function updatePlayUI(){
   var b = document.getElementById('btnPlay');
-  b.textContent = playing ? '⏸ 一時停止' : '▶ 再生';
+  b.textContent = playing ? '一時停止' : '再生';
   b.disabled = finished;
   var els = document.querySelectorAll('.spd');
   for (var i=0;i<els.length;i++) els[i].classList.toggle('on', +els[i].dataset.s===speed);
@@ -534,12 +534,14 @@ function startYearClock(){
 }
 function tickYear(){ if (finished || !playing) return; advanceYear(); if (!finished && playing) startYearClock(); }
 function setPlaying(v){ playing = v && !finished; updatePlayUI(); startYearClock(); }
-function yearFrac(){ if (finished || !playing) return 0; return Math.min(1, Math.max(0, 1 - (deadline-Date.now())/curDur())); }
+function yearFrac(){ return lastFrac; }
+var lastFrac = 0;
 function updateSeekUI(){
-  var pct = Math.min(100, (S.year + yearFrac())/YEARS*100);
-  document.getElementById('seekfill').style.width = pct + '%';
+  if (!finished && playing) lastFrac = Math.min(1, Math.max(0, 1-(deadline-Date.now())/curDur()));
+  var frac = finished ? 1 : lastFrac;
+  document.getElementById('seekfill').style.width = (frac*100).toFixed(1) + '%';
   var lab = document.getElementById('seekLab');
-  lab.textContent = (YEAR0+S.year)+'年/'+(YEAR0+YEARS)+'年' + (finished?'（終了）':(playing? ' · 残り'+Math.max(0,Math.ceil((deadline-Date.now())/1000))+'秒で年末' : ' · 一時停止中'));
+  lab.textContent = finished ? '終了（'+(YEAR0+YEARS)+'年）' : (playing ? '残り'+Math.max(0,Math.ceil((deadline-Date.now())/1000))+'秒で'+(YEAR0+S.year+1)+'年' : '一時停止中（'+(YEAR0+S.year)+'年）');
 }
 
 function advanceYear(){
@@ -606,7 +608,7 @@ document.getElementById('btnImport').addEventListener('click', importSave);
 document.getElementById('btnHelp').addEventListener('click', function(){
   var ov = document.getElementById('overlay'); ov.hidden=false;
   ov.innerHTML = '<div class="panel"><h3>遊び方</h3>'+
-  '<div class="res">・年数はボタンでは進みません。デフォルトで1分=1年のペースで実時間に連動して自動進行し、下部の1×/2×/5×/10×で速度変更、⏸で一時停止できます。下部のバーは50年の進行状況表示です。一度過ぎた年には戻せません。政策は変更しなければ翌年へ引き継がれます。</div>'+
+  '<div class="res">・年数はボタンでは進みません。デフォルトで1分=1年のペースで実時間に連動して自動進行し、下部の1×/2×/5×/10×で速度変更、一時停止ボタンで停止できます。下部のバーは現在の年が終了するまでの進捗表示で、年の初めにリセットされます。一度過ぎた年には戻せません。政策は変更しなければ翌年へ引き継がれます。</div>'+
   '<div class="res">・スコアは' + (2026+YEARS) + '年時点の「1人当たり実質可処分所得」指数（2026年=100）。つまり同じ商品が何倍買えるようになるか。</div>'+
   '<div class="res">・実質賃金を伸ばすには生産性投資（教育・R&D）、労働力（移民）、賃上げ環境（低い失業率）が効く。金利と円安はインフレで購買力を削る。</div>'+
   '<div class="res">・政府債務が膨らみすぎると国債信用不安・円安・金利高の悪循環。財政は毎年の一次収支と利子で変化し続ける。</div>'+
