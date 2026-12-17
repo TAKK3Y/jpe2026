@@ -620,6 +620,7 @@ function setPlaying(v){ playing = v && !finished; updatePlayUI(); startYearClock
 function yearFrac(){ return lastFrac; }
 var lastFrac = 0;
 function updateSeekUI(){
+  if (!window.S || !window.S.hist) return;
   if (!finished && playing) lastFrac = Math.min(1, Math.max(0, 1-(deadline-Date.now())/curDur()));
   var frac = finished ? 1 : lastFrac;
   document.getElementById('seekfill').style.width = (frac*100).toFixed(1) + '%';
@@ -723,7 +724,7 @@ document.getElementById('btnPlay').addEventListener('click', function(){ setPlay
   })(els[i]);
 })();
 document.addEventListener('visibilitychange', function(){ if (document.hidden){ clearTimeout(timerId); } else { startYearClock(); } });
-setInterval(updateSeekUI, 400);
+requestAnimationFrame(function seekAnim(){ updateSeekUI(); requestAnimationFrame(seekAnim); });
 document.getElementById('btnNew').addEventListener('click', function(){ if (confirm('現在の実験を捨てて新規開始しますか？')) newGame(); });
 document.getElementById('btnExport').addEventListener('click', exportSave);
 document.getElementById('btnImport').addEventListener('click', importSave);
