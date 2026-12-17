@@ -34,6 +34,7 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 #log{list-style:none;}
 #log li{background:var(--card2); border-left:3px solid #33445a; border-radius:6px; padding:7px 10px; margin-bottom:6px; font-size:13.5px;}
 #log li.ev{border-left-color:var(--warn);}
+#log li .ev-why{color:var(--sub); font-size:.82em; margin-top:2px;}
 #log li.sum{border-left-color:var(--ac); color:var(--sub);}
 #log li.empty{color:var(--sub); border-left-color:#33445a;}
 #log li .rem{color:var(--warn); font-weight:700; white-space:nowrap;}
@@ -488,6 +489,15 @@ function updatePolicyVals(){
     e.textContent = base + est;
   });
 }
+function effText(ev){
+  var sum={};
+  (ev.eff||[]).forEach(function(o){ for (var k in o) sum[k]=(sum[k]||0)+o[k]; });
+  var parts=[];
+  function num(k,label){ var v=sum[k]; if(!v) return; var r=Math.round(v*10)/10; if(!r) return; parts.push(label+(r>0?'+'+r:'-'+(-r))); }
+  num('g','成長'); num('p','生産性'); num('inv','投資'); num('d','需要'); num('i','物価'); num('wage','賃金'); num('u','失業'); num('pop','人口');
+  if (sum.fx){ var f=Math.round(sum.fx); if(f) parts.push((f>0?'円安':'円高')+Math.abs(f)+'%'); }
+  return parts.length ? '期間中の影響: '+parts.join('・') : '';
+}
 function renderLog(){
   var ul = document.getElementById('log'); ul.innerHTML='';
   var act = S.active || [];
@@ -501,7 +511,10 @@ function renderLog(){
     window.__JPE.EVENTS.forEach(function(e){ if (e.id===a[0]) ev = e; });
     if (!ev) return;
     var li = document.createElement('li'); li.className='ev';
-    li.textContent = ev.name + ' — 残り' + a[1] + '年';
+    var t = document.createElement('div'); t.textContent = ev.name + ' — 残り' + a[1] + '年';
+    li.appendChild(t);
+    var why = effText(ev);
+    if (why){ var w = document.createElement('div'); w.className='ev-why'; w.textContent = why; li.appendChild(w); }
     ul.appendChild(li);
   });
 }
