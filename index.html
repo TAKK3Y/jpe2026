@@ -424,7 +424,7 @@ function renderKpis(){
   });
   var nominal = S.realGdp*S.cpi/100;
   document.getElementById('mv0').textContent = fmt(S.realGdp,1) + '兆円';
-  document.getElementById('mv1').textContent = (S.pop/10000).toFixed(3) + '千万人';
+  document.getElementById('mv1').textContent = (S.pop/10000).toFixed(3) + '億人';
   document.getElementById('mv2').textContent = fmt(S.u,1) + '%';
   document.getElementById('mv3').textContent = fmt(P.rate,2) + '%';
   document.getElementById('mv4').textContent = fmt(nominal,1) + '兆円';
@@ -507,7 +507,7 @@ function showResult(){
   ov.innerHTML = '<div class="panel"><h3>2046年 — 20年の結末</h3>'+
    '<div id="bigScore">'+r.score+' <small style="font-size:15px;color:#9fb0c0">購買力指数 (2026=100)</small></div>'+
    '<div class="res" style="font-size:20px;font-weight:700">評価 '+r.band+' — '+r.bandText+'</div>'+
-   '<div class="res">実質GDP '+fmt(r.realGdp,0)+'兆円 ／ 人口 '+(r.pop/10000).toFixed(2)+'千万人 ／ 失業率 '+fmt(r.u,1)+'% ／ '+fmt(r.fx,0)+'円ドル</div>'+
+   '<div class="res">実質GDP '+fmt(r.realGdp,0)+'兆円 ／ 人口 '+(r.pop/10000).toFixed(2)+'億人 ／ 失業率 '+fmt(r.u,1)+'% ／ '+fmt(r.fx,0)+'円ドル</div>'+
    '<div class="res">CPI '+fmt(r.cpi,0)+'（'+fmt(r.cpi/100,2)+'倍） ／ 債務ピーク '+fmt(r.debtPeak,0)+'%GDP</div>'+
    (r.notes.length? '<div class="note">'+r.notes.join(' ／ ')+'</div>':'')+
    '<div class="row" style="margin-top:14px; display:flex; gap:8px;"><button onclick="closeOverlay()">続ける（閲覧）</button><button onclick="newGame()">新ゲーム</button></div>'+
