@@ -48,10 +48,17 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #savebox textarea{width:100%; min-height:70px; background:#11161e; color:#cfe3f5; border:1px solid #33445a; border-radius:8px; padding:8px; font-size:11px; margin:8px 0;}
 #savebox .row{display:flex; gap:8px; flex-wrap:wrap;}
 #saveInfo{font-size:12px; color:var(--sub);}
-#bottombar{position:fixed; bottom:0; left:0; right:0; z-index:10; background:#0f141b; border-top:1px solid #26313f; padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); display:flex; gap:10px; align-items:center;}
-.hdr-btns .stepbtn{background:var(--ac); color:#06213a; font-weight:800;}
-#btnStep{flex:1; background:var(--ac); color:#06213a; font-weight:800; font-size:17px; padding:13px; border-radius:10px; border:none;}
-#saveStatus{font-size:12px; color:var(--sub); white-space:nowrap;}
+#bottombar{position:fixed; bottom:0; left:0; right:0; z-index:10; background:#0f141b; border-top:1px solid #26313f; padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:7px;}
+#seekrow{display:flex; align-items:center; gap:10px;}
+#seek{flex:1; -webkit-appearance:none; appearance:none; height:12px; border-radius:8px; background:#24303f; outline:none;}
+#seek::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:26px; height:26px; border-radius:50%; background:var(--ac); border:3px solid #0f141b; cursor:pointer;}
+#seek::-moz-range-thumb{width:22px; height:22px; border-radius:50%; background:var(--ac); border:3px solid #0f141b; cursor:pointer;}
+#seekLab{font-size:12px; color:var(--sub); white-space:nowrap;}
+#ctlrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+#btnPlay{background:var(--ac); color:#06213a; font-weight:800; font-size:15px; padding:10px 16px; border-radius:10px; border:none;}
+.spd{background:#253242; color:var(--tx); border:1px solid #33445a; border-radius:8px; padding:9px 12px; font-weight:700;}
+.spd.on{background:var(--ac); color:#06213a; border-color:var(--ac);}
+#saveStatus{font-size:12px; color:var(--sub); white-space:nowrap; margin-left:auto;}
 #overlay{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
 #overlay[hidden]{display:none;}
 #overlay .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; padding:20px;}
@@ -76,7 +83,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <header>
   <div id="yearLabel">2026年</div>
   <div id="scorePreview"></div>
-  <div class="hdr-btns"><button id="btnStepTop" class="stepbtn">▶ 進む</button><button id="btnHelp">遊び方</button><button id="btnNew">新ゲーム</button></div>
+  <div class="hdr-btns"><button id="btnHelp">遊び方</button><button id="btnNew">新ゲーム</button></div>
 </header>
 <main>
   <div class="rightcol">
@@ -107,8 +114,12 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
   </div>
 </main>
 <div id="bottombar">
-  <button id="btnStep">▶ 2027年へ進む</button>
-  <span id="saveStatus"></span>
+  <div id="seekrow"><input type="range" id="seek" min="0" max="50" step="1" value="0"><span id="seekLab"></span></div>
+  <div id="ctlrow">
+    <button id="btnPlay">⏸ 一時停止</button>
+    <button class="spd" data-s="1">1×</button><button class="spd" data-s="2">2×</button><button class="spd" data-s="5">5×</button><button class="spd" data-s="10">10×</button>
+    <span id="saveStatus"></span>
+  </div>
 </div>
 <div id="overlay" hidden></div>
 
@@ -338,6 +349,7 @@ var S, P, rngState, finished=false;
 function freshGame(){
   S = window.__JPE.initState(); P = window.__JPE.defaultPolicies(); rngState = (Date.now() ^ (Math.random()*0xffffffff))>>>0;
   finished = false;
+  SNAPS = [snapOf()]; saveSnaps();
 }
 function saveGame(){
   var payload = JSON.stringify(window.__JPE.packSave(S,P,rngState));
@@ -353,6 +365,7 @@ function loadGame(){
   var r = window.__JPE.unpackSave(o);
   if (!r) return false;
   S = r.S; P = r.P; rngState = r.rngState; finished = (S.year >= YEARS);
+  loadSnaps();
   saveGame();
   return true;
 }
@@ -499,21 +512,69 @@ function renderHeader(){
   document.getElementById('yearLabel').textContent = (YEAR0+S.year) + '年' + (S.year===0? '（開始）':'');
   var idx = Math.round(realIdxRow(S.hist[S.hist.length-1]));
   document.getElementById('scorePreview').textContent = '購買力指数 ' + idx + ' ／ ' + (YEARS-S.year) + '年残り';
-  var btn = document.getElementById('btnStep');
-  var btnT = document.getElementById('btnStepTop');
-  if (finished){ btn.disabled = true; btn.textContent = '終了（' + (YEAR0+YEARS) + '年）'; btnT.disabled = true; btnT.textContent = '終了'; }
-  else { btn.disabled = false; btn.textContent = '▶ ' + (YEAR0+S.year+1) + '年へ進む'; btnT.disabled = false; btnT.textContent = '▶ ' + (YEAR0+S.year+1) + '年'; }
+  var seek = document.getElementById('seek');
+  seek.max = YEARS; if (+seek.value !== S.year) seek.value = S.year;
+  updateSeekUI();
 }
 function renderAll(){ renderHeader(); renderKpis(); renderLog(); }
+
+// ===== 時間進行・巻き戻し =====
+var SNAPKEY = LSKEY + '_snaps';
+var SNAPS = [];
+var speed = 1; try { speed = +localStorage.getItem(LSKEY+'_spd') || 1; } catch(e){}
+if ([1,2,5,10].indexOf(speed)<0) speed = 1;
+var playing = true, timerId = null, deadline = 0;
+function curDur(){ return 60000/speed; }
+function updatePlayUI(){
+  var b = document.getElementById('btnPlay');
+  b.textContent = playing ? '⏸ 一時停止' : '▶ 再生';
+  b.disabled = finished;
+  var els = document.querySelectorAll('.spd');
+  for (var i=0;i<els.length;i++) els[i].classList.toggle('on', +els[i].dataset.s===speed);
+}
+function startYearClock(){
+  clearTimeout(timerId);
+  if (finished || !playing) return;
+  deadline = Date.now() + curDur();
+  timerId = setTimeout(tickYear, curDur());
+}
+function tickYear(){ if (finished || !playing) return; advanceYear(); if (!finished && playing) startYearClock(); }
+function setPlaying(v){ playing = v && !finished; updatePlayUI(); startYearClock(); }
+function yearFrac(){ if (finished || !playing) return 0; return Math.min(1, Math.max(0, 1 - (deadline-Date.now())/curDur())); }
+function updateSeekUI(){
+  var seek = document.getElementById('seek');
+  var pct = Math.min(100, (S.year + yearFrac())/YEARS*100);
+  seek.style.background = 'linear-gradient(90deg, var(--ac) 0%, var(--ac) '+pct+'%, #24303f '+pct+'%, #24303f 100%)';
+  var lab = document.getElementById('seekLab');
+  lab.textContent = (YEAR0+S.year)+'年/'+(YEAR0+YEARS)+'年' + (finished?'（終了）':(playing? ' · 残り'+Math.max(0,Math.ceil((deadline-Date.now())/1000))+'秒で年末' : ' · 一時停止中'));
+}
+function snapOf(){ var o = window.__JPE.packSave(S,P,rngState); return {y:o.y, r:o.r, p:o.p, s:o.s, e:o.e, hl:(S.hist||[]).length}; }
+function saveSnaps(){ try { localStorage.setItem(SNAPKEY, JSON.stringify(SNAPS)); } catch(e){} }
+function loadSnaps(){
+  SNAPS = [];
+  try { var a = JSON.parse(localStorage.getItem(SNAPKEY)||'null'); if (Array.isArray(a) && a.length>=S.year+1 && a[S.year] && a[S.year].y===S.year) SNAPS = a; } catch(e){}
+}
+function rewindTo(t){
+  var sn = SNAPS[t]; if (!sn || sn.y!==t) return false;
+  var r = window.__JPE.unpackSave({v:3, y:t, r:sn.r, p:sn.p, s:sn.s, e:sn.e, h:S.hist.slice(0, sn.hl)});
+  if (!r) return false;
+  S = r.S; P = r.P; rngState = r.rngState; finished = false;
+  SNAPS.length = t+1;
+  saveGame(); saveSnaps(); renderPolicies(); renderAll(); updatePlayUI(); startYearClock();
+  return true;
+}
 
 function advanceYear(){
   if (finished) return;
   var res = window.__JPE.stepGame(S,P,rngState);
   S = res.S; rngState = res.rngState;
-  if (S.year>=YEARS) finished = true;
   saveGame();
+  SNAPS[S.year] = snapOf(); saveSnaps();
   renderAll();
-  if (finished) showResult();
+  if (S.year>=YEARS){
+    finished = true; playing = false; clearTimeout(timerId);
+    updatePlayUI(); showResult();
+  }
 }
 function showResult(){
   var r = window.__JPE.computeResult(S);
@@ -529,7 +590,7 @@ function showResult(){
   '</div>';
 }
 function closeOverlay(){ document.getElementById('overlay').hidden = true; }
-function newGame(){ freshGame(); try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); }
+function newGame(){ freshGame(); try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); playing = true; updatePlayUI(); startYearClock(); }
 
 function exportSave(){
   var payload = saveGame();
@@ -544,20 +605,45 @@ function importSave(){
   var r = window.__JPE.unpackSave(o);
   if (!r){ document.getElementById('saveInfo').textContent='読み込み失敗: 形式が不正（v3セーブデータのみ）'; return; }
   S=r.S; P=r.P; rngState=r.rngState; finished=(S.year>=YEARS);
+  SNAPS = []; saveSnaps();
   saveGame(); renderPolicies(); renderAll();
   if (finished) showResult();
   document.getElementById('saveInfo').textContent = '読み込み成功（'+(2026+S.year)+'年時点）';
 }
 
-document.getElementById('btnStep').addEventListener('click', advanceYear);
-document.getElementById('btnStepTop').addEventListener('click', advanceYear);
+document.getElementById('btnPlay').addEventListener('click', function(){ setPlaying(!playing); });
+(function(){
+  var els = document.querySelectorAll('.spd');
+  for (var i=0;i<els.length;i++) (function(btn){
+    btn.addEventListener('click', function(){
+      speed = +btn.dataset.s;
+      try { localStorage.setItem(LSKEY+'_spd', String(speed)); } catch(e){}
+      updatePlayUI(); startYearClock();
+    });
+  })(els[i]);
+})();
+var seekEl = document.getElementById('seek');
+seekEl.addEventListener('input', function(){ if (+seekEl.value > S.year) seekEl.value = S.year; });
+seekEl.addEventListener('change', function(){
+  var t = +seekEl.value;
+  if (t === S.year){ updateSeekUI(); return; }
+  if (t > S.year || !SNAPS[t] || SNAPS[t].y!==t){
+    seekEl.value = S.year; updateSeekUI();
+    if (!SNAPS.length) document.getElementById('saveStatus').textContent = '巻き戻し不可（読み込みセーブのため）';
+    return;
+  }
+  if (!confirm((YEAR0+t)+'年へ巻き戻しますか？それ以降の進捗は消えます。')){ seekEl.value = S.year; updateSeekUI(); return; }
+  rewindTo(t);
+});
+document.addEventListener('visibilitychange', function(){ if (document.hidden){ clearTimeout(timerId); } else { startYearClock(); } });
+setInterval(updateSeekUI, 400);
 document.getElementById('btnNew').addEventListener('click', function(){ if (confirm('現在の実験を捨てて新規開始しますか？')) newGame(); });
 document.getElementById('btnExport').addEventListener('click', exportSave);
 document.getElementById('btnImport').addEventListener('click', importSave);
 document.getElementById('btnHelp').addEventListener('click', function(){
   var ov = document.getElementById('overlay'); ov.hidden=false;
   ov.innerHTML = '<div class="panel"><h3>遊び方</h3>'+
-  '<div class="res">・各種政策を設定して「1年進む」を押すと、経済指標が1年分動きます。政策はそのままであれば翌年に自動で引き継がれます。</div>'+
+  '<div class="res">・年数はボタンでは進みません。デフォルトで1分=1年のペースで実時間に連動して自動進行し、下部の1×/2×/5×/10×で速度変更、⏸で一時停止できます。下部のバーをドラッグすると過去いつでもの年へ巻き戻せます（その時点の政策状態も復元、以後の進捗は消える）。政策は変更しなければ翌年へ引き継がれます。</div>'+
   '<div class="res">・スコアは' + (2026+YEARS) + '年時点の「1人当たり実質可処分所得」指数（2026年=100）。つまり同じ商品が何倍買えるようになるか。</div>'+
   '<div class="res">・実質賃金を伸ばすには生産性投資（教育・R&D）、労働力（移民）、賃上げ環境（低い失業率）が効く。金利と円安はインフレで購買力を削る。</div>'+
   '<div class="res">・政府債務が膨らみすぎると国債信用不安・円安・金利高の悪循環。財政は毎年の一次収支と利子で変化し続ける。</div>'+
@@ -569,6 +655,7 @@ document.getElementById('btnHelp').addEventListener('click', function(){
 if (!loadGame()) freshGame();
 buildKpis(); renderPolicies(); renderAll();
 if (finished) showResult();
+playing = !finished; updatePlayUI(); startYearClock();
 </script>
 </body>
 </html>
