@@ -284,7 +284,7 @@ function stepGame(S, P, seedIn){
   var grossPC = incPC + transferPC;
   var dpcPC = Math.max(500000, incPC*(1-dir/100) + transferPC - 0.75*(P.consumption/100)*grossPC);
   var avgDebtRate = S.avgDebtRate + 0.18*(jgb/100 - S.avgDebtRate);
-  var bScale = nominal0/699 * (cpi/100);
+  var bScale = nominal0/699;
   var rev = ((P.income+5)/100)*205*bScale + (P.consumption/100)*340*bScale + (P.corp/100)*50*bScale
           + (P.inherit/100)*13*bScale + (P.ssi/100)*300*bScale;
   var interest = S.debt * avgDebtRate;
