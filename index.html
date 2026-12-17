@@ -63,7 +63,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #saveStatus{font-size:12px; color:var(--sub); white-space:nowrap; margin-left:auto;}
 #overlay{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
 #overlay[hidden]{display:none;}
-#overlay .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; padding:20px;}
+#overlay .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; max-height:calc(100vh - 32px); overflow:auto; -webkit-overflow-scrolling:touch; padding:20px;}
 #overlay h3{font-size:18px; margin-bottom:10px;}
 #bigScore{font-size:44px; font-weight:800; color:var(--ac);}
 #overlay .note{color:var(--sub); font-size:13px; margin:8px 0;}
@@ -636,7 +636,7 @@ function showResult(){
    '<h3>' + (YEAR0+YEARS) + '年 — ' + YEARS + '年の結末' + '</h3>'+
        '<div id="bigScore">'+r.score+' <small style="font-size:15px;color:#9fb0c0">購買力指数 (2026=100)</small></div>'+
    '<div class="res" style="font-size:20px;font-weight:700">評価 '+r.band+' — '+r.bandText+'</div>'+
-   '<div class="res">実質GDP '+fmt(r.realGdp,0)+'兆円 ／ 人口 '+(r.pop/10000).toFixed(2)+'億人 ／ 失業率 '+fmt(r.u,1)+'% ／ '+fmt(r.fx,0)+'円ドル</div>'+
+   '<div class="res">実質GDP '+fmt(r.realGdp,0)+'兆円 ／ 人口 '+(r.pop/10000).toFixed(2)+'億人 ／ 失業率 '+fmt(r.u,1)+'% ／ '+fmt(r.fx,0)+'円/ドル</div>'+
    '<div class="res">CPI '+fmt(r.cpi,0)+'（'+fmt(r.cpi/100,2)+'倍） ／ 債務ピーク '+fmt(r.debtPeak,0)+'%GDP</div>'+
    (r.notes.length? '<div class="note">'+r.notes.join(' ／ ')+'</div>':'')+
    '<div class="row" style="margin-top:14px; display:flex; gap:8px;"><button onclick="closeOverlay()">続ける（閲覧）</button><button onclick="newGame()">新ゲーム</button></div>'+
