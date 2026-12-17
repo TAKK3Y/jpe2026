@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本経済政策シミュレーター 2026–2046</title>
+<style>
+:root{ --bg:#0f141b; --card:#18212d; --card2:#1d2836; --tx:#e8edf2; --sub:#9fb0c0; --ac:#4db6ff; --warn:#ffb454; --good:#63d68c; --bad:#ff6b6b; }
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{background:var(--bg); color:var(--tx); font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:15px;}
+body{padding-bottom:86px;}
+header{position:sticky; top:0; z-index:10; background:rgba(15,20,27,.92); backdrop-filter:blur(6px); border-bottom:1px solid #26313f; padding:10px 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+#yearLabel{font-size:19px; font-weight:700; color:var(--ac);}
+#scorePreview{color:var(--sub); font-size:13px;}
+.hdr-btns{margin-left:auto; display:flex; gap:6px;}
+button{background:#253242; color:var(--tx); border:1px solid #33445a; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer;}
+button:active{transform:translateY(1px);}
+button:disabled{opacity:.4; cursor:default;}
+main{max-width:960px; margin:0 auto; padding:12px;}
+section{margin-bottom:14px;}
+h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
+.kpis{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.kpi{background:var(--card); border-radius:10px; padding:10px; border:1px solid #24303f;}
+.kpi .lab{font-size:12px; color:var(--sub);}
+.kpi .val{font-size:19px; font-weight:700; margin:2px 0;}
+.kpi .dl{font-size:12px;}
+.kpi canvas{width:100%; height:42px; display:block; margin-top:4px;}
+.mini{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px;}
+.mini .kpi{padding:8px;}
+.mini .val{font-size:14px;}
+#log{list-style:none;}
+#log li{background:var(--card2); border-left:3px solid #33445a; border-radius:6px; padding:7px 10px; margin-bottom:6px; font-size:13.5px;}
+#log li.ev{border-left-color:var(--warn);}
+#log li.sum{border-left-color:var(--ac); color:var(--sub);}
+details.policy-group{background:var(--card); border:1px solid #24303f; border-radius:10px; margin-bottom:8px;}
+details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;}
+.prow{padding:9px 12px; border-top:1px solid #24303f;}
+.prow .pt{display:flex; justify-content:space-between; align-items:baseline;}
+.prow .pv{color:var(--ac); font-weight:700;}
+.prow .hint{font-size:11.5px; color:var(--sub); margin-top:2px;}
+.prow input[type=range]{width:100%; margin-top:8px; accent-color:var(--ac);}
+.prow select{width:100%; margin-top:8px; background:#253242; color:var(--tx); border:1px solid #33445a; border-radius:8px; padding:8px;}
+#savebox textarea{width:100%; min-height:70px; background:#11161e; color:#cfe3f5; border:1px solid #33445a; border-radius:8px; padding:8px; font-size:11px; margin:8px 0;}
+#savebox .row{display:flex; gap:8px; flex-wrap:wrap;}
+#saveInfo{font-size:12px; color:var(--sub);}
+#bottombar{position:fixed; bottom:0; left:0; right:0; z-index:10; background:rgba(15,20,27,.95); backdrop-filter:blur(6px); border-top:1px solid #26313f; padding:10px 12px; display:flex; gap:10px; align-items:center;}
+#btnStep{flex:1; background:var(--ac); color:#06213a; font-weight:800; font-size:17px; padding:13px; border-radius:10px; border:none;}
+#saveStatus{font-size:12px; color:var(--sub); white-space:nowrap;}
+#overlay{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
+#overlay .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; padding:20px;}
+#overlay h3{font-size:18px; margin-bottom:10px;}
+#bigScore{font-size:44px; font-weight:800; color:var(--ac);}
+#overlay .note{color:var(--sub); font-size:13px; margin:8px 0;}
+#overlay .res{font-size:13px; margin:4px 0;}
+@media (min-width:860px){
+  .kpis{grid-template-columns:repeat(4,1fr);}
+  main{display:grid; grid-template-columns:1.15fr .85fr; gap:14px; align-items:start;}
+  .rightcol{display:block;}
+}
+@media (max-width:400px){
+  .kpis{grid-template-columns:1fr;}
+  .mini{grid-template-columns:1fr 1fr;}
+  html,body{font-size:14px;}
+  .kpi .val{font-size:18px;}
+}
+</style>
+</head>
+<body>
+<header>
+  <div id="yearLabel">2026年</div>
+  <div id="scorePreview"></div>
+  <div class="hdr-btns"><button id="btnHelp">遊び方</button><button id="btnNew">新ゲーム</button></div>
+</header>
+<main>
+  <div class="rightcol">
+    <section>
+      <h2>ダッシュボード</h2>
+      <div class="kpis" id="kpiCards"></div>
+      <div class="mini" id="kpiMini"></div>
+    </section>
+    <section>
+      <h2>イベントログ</h2>
+      <ul id="log"></ul>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>政策（変更しなければ翌年へ引き継ぎ）</h2>
+      <div id="policies"></div>
+    </section>
+    <section id="savebox">
+      <details>
+        <summary>セーブ / 読み込み</summary>
+        <div id="saveInfo"></div>
+        <div class="row"><button id="btnExport">JSON書き出し</button></div>
+        <textarea id="importBox" placeholder="書き出したJSONを貼り付けて「読み込み」"></textarea>
+        <div class="row"><button id="btnImport">読み込み</button></div>
+      </details>
+    </section>
+  </div>
+</main>
+<div id="bottombar">
+  <button id="btnStep">▶ 2027年へ進む</button>
+  <span id="saveStatus"></span>
+</div>
+<div id="overlay" hidden></div>
+
+<script>
+/*CORE-START*/
+'use strict';
+var YEAR0 = 2026, YEARS = 20;
+var POL = [
+ {k:'income',label:'所得税負担率',min:5,max:30,step:0.5,def:10,unit:'%',grp:'税制',hint:'上げる→手取り減・需要減、税収増。住民税+5%は内部計上'},
+ {k:'consumption',label:'消費税率',min:5,max:20,step:0.5,def:10,unit:'%',grp:'税制',hint:'上げる→物価・税収↑、消費↓（逆進的）'},
+ {k:'corp',label:'法人税実効税率',min:15,max:40,step:1,def:26,unit:'%',grp:'税制',hint:'下げる→企業投資↑、税収↓'},
+ {k:'inherit',label:'相続・贈与税率',min:0,max:40,step:1,def:15,unit:'%',grp:'税制',hint:'資産移転・ startup 承継に影響（効果は小さい）'},
+ {k:'ssi',label:'社会保険料負担率',min:12,max:25,step:0.5,def:17,unit:'%',grp:'社会保障',hint:'上げる→負担増・参加率やや↓、社会保障の財源'},
+ {k:'benefit',label:'社会保障給付水準',min:70,max:130,step:1,def:100,unit:'指数',grp:'社会保障',hint:'上げる→財政負担↑、出生・消費に良い影響'},
+ {k:'infra',label:'インフラ投資',min:0,max:2.5,step:0.1,def:0.9,unit:'%GDP',grp:'財政支出',hint:'需要押し上げ。默认≈6兆円'},
+ {k:'educ',label:'教育投資',min:0.3,max:2,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'数年遅れで生産性↑'},
+ {k:'rd',label:'R&D・産業補助金',min:0,max:1.5,step:0.1,def:0.4,unit:'%GDP',grp:'財政支出',hint:'数年遅れで生産性↑（教育より強い）'},
+ {k:'defense',label:'防衛支出',min:0.5,max:2.5,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'財政負担。地政学イベントと連動'},
+ {k:'rate',label:'政策金利',min:-0.5,max:5,step:0.25,def:1.25,unit:'%',grp:'金融・為替',hint:'上げる→円高・インフレ抑制・投資減、円安物価輸入に注意'},
+ {k:'fxInt',label:'為替介入',min:0,max:2,step:1,def:0,unit:'',grp:'金融・為替',hint:'円売り=円安(輸出・物価↑)/円買い=円高',options:['なし','円買い（円高誘導）','円売り（円安誘導）']},
+ {k:'openness',label:'貿易開放度',min:20,max:100,step:1,def:70,unit:'',grp:'国際・移民',hint:'上げる→輸出・生産性・失業に良い、外部衝撃にも弱く'},
+ {k:'immig',label:'年間移民受入',min:0,max:500,step:10,def:30,unit:'千人/年',grp:'国際・移民',hint:'労働力↑失業↓、社会摩擦でイベント変化'}
+];
+var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1};
+function defaultPolicies(){ var p={}; POL.forEach(function(d){p[d.k]=d.def;}); return p; }
+
+var EVENTS = [
+ {id:'quake',name:'大規模地震（マグニチュード7級）',dur:2,w:4,log:'広域で甚大な被害。復興需要が以降数年を支える',eff:[{g:-1.2,fx:-4,i:0.4},{g:0.9,inv:1.2,d:0.4}]},
+ {id:'typhoon',name:'大型台風・大水害',dur:1,w:7,log:'インフラ・農業への打撃',eff:[{g:-0.4,i:0.2}]},
+ {id:'pandemic',name:'新型感染症の世界的流行',dur:3,w:2,log:'活動制限と世界需要の収縮',eff:[{g:-1.6,d:-0.8,fx:-3},{g:-0.3,d:-0.4},{g:0.5,d:0.3}]},
+ {id:'energy',name:'エネルギー価格高騰',dur:2,w:4,log:'輸入エネルギー価格が急騰',eff:[{i:1.6,g:-0.4,fx:2},{i:0.7,g:-0.2}]},
+ {id:'commodity',name:'資源価格急騰',dur:2,w:4,log:'金属・食料の輸入価格上昇',eff:[{i:1.0,g:-0.3},{i:0.5}]},
+ {id:'semi',name:'半導体工場の大規模誘致',dur:4,w:3,log:'国内生産拠点への大型投資',eff:[{inv:1.8,g:0.3},{inv:1.0,g:0.2},{inv:0.8,g:0.2},{inv:0.5,p:0.1}]},
+ {id:'tourism',name:'訪日観光ブーム',dur:3,w:4,log:'インバウンド需要が地方経済を牽引',eff:[{g:0.5,i:0.2,d:0.3},{g:0.4,d:0.2},{g:0.2}]},
+ {id:'cyber',name:'金融システムへのサイバー攻撃',dur:1,w:2,log:'決済障害と信用収縮',eff:[{g:-0.4,fx:-2,i:0.1}]},
+ {id:'crash',name:'株価急落',dur:2,w:3,log:'資産毀損による消費心理の悪化',eff:[{d:-0.8,g:-0.4},{d:-0.3}]},
+ {id:'usrec',name:'米国景気後退',dur:3,w:4,log:'対米輸出と世界市場への波及',eff:[{d:-0.6,fx:-4,i:-0.3},{d:-0.5,fx:-3},{d:-0.2}]},
+ {id:'gfc',name:'世界金融危機',dur:3,w:1.5,log:'世界的信用収縮・貿易崩壊',eff:[{g:-1.2,d:-0.8,fx:-8,i:-0.8,u:0.8},{g:-0.6,d:-0.4,i:-0.4,u:0.4},{g:-0.2,d:-0.2}]},
+ {id:'ai',name:'AI生産性革命',dur:5,w:3,log:'業務自動化が供給力を底上げ',eff:[{p:0.35,inv:0.7},{p:0.3,inv:0.5},{p:0.3},{p:0.2},{p:0.15}]},
+ {id:'china',name:'中国経済の減速',dur:4,w:4,log:'対中貿易・観光の縮小',eff:[{d:-0.5,g:-0.2},{d:-0.4},{d:-0.3},{d:-0.2}]},
+ {id:'yenspiral',name:'円安進行スパイラル',dur:3,w:3,cond:function(S){return S.fx>172;},log:'輸入物価が上昇し円安が自己強化',eff:[{fx:5,i:0.8},{fx:4,i:0.7},{fx:2,i:0.4}]},
+ {id:'jgbcrisis',name:'JGB（国債）信用不安',dur:3,w:2,cond:function(S){return S._debtPct>280;},log:'財政不信で長期金利急騰・円売り',eff:[{i:1.5,fx:12,inv:-1.5,g:-0.8},{i:1.2,fx:8,inv:-1.0,g:-0.5},{i:0.6,fx:4,inv:-0.4}]},
+ {id:'aging',name:'高齢化衝撃（後期高齢者急増）',dur:5,w:3,log:'医療・介護費と労働力不足が顕在化',eff:[{pop:-0.05,i:0.3,d:-0.2},{pop:-0.05,d:-0.2},{pop:-0.04},{pop:-0.04},{pop:-0.03}]},
+ {id:'immiboom',name:'社会の受入機運高まり',dur:4,w:2,cond:function(S,P){return P.immig>=150;},log:'移民受入が定着し労働力に',eff:[{u:-0.25,pop:0.1},{u:-0.2,pop:0.08},{u:-0.15},{u:-0.1}]},
+ {id:'wagesurge',name:'賃上げ機運の高まり',dur:3,w:3,cond:function(S){return S.u<3.2;},log:'春季交渉で大幅賃上げ',eff:[{wage:1.2,i:0.3,d:0.2},{wage:0.9,i:0.2},{wage:0.4}]},
+ {id:'green',name:'グリーンエネルギー移行',dur:5,w:2.5,log:'再生可能・送電網への大型投資',eff:[{inv:1.0,g:0.2,i:0.2},{inv:0.8,g:0.2},{inv:0.6,g:0.15},{inv:0.4,g:0.1},{g:0.1}]},
+ {id:'tariff',name:'米国高関税政策',dur:3,w:3,log:'対米輸出に直接的打撃',eff:[{d:-0.6,fx:3,g:-0.2},{d:-0.4,fx:2},{d:-0.2}]},
+ {id:'route',name:'海上輸路の混乱',dur:2,w:3,log:'海運コスト・保険料高騰と調達遅延',eff:[{i:0.8,g:-0.3},{i:0.4,g:-0.15}]},
+ {id:'rearm',name:'周辺緊張による軍備拡大圧力',dur:4,w:2,log:'防衛費前倒し要求',eff:[{d:0.2,fx:-1},{d:0.2},{d:0.15,inv:0.2},{d:0.1}]},
+ {id:'breakthrough',name:'基礎研究のブレークスルー',dur:3,w:2,log:'画期的成果が新産業を生む',eff:[{p:0.3,inv:0.3},{p:0.25},{p:0.15}]},
+ {id:'mideast',name:'中東情勢の緊迫',dur:2,w:3,log:'原油供給リスク',eff:[{i:1.0,fx:2,g:-0.2},{i:0.5}]},
+ {id:'heatwave',name:'異常気象・食料価格高騰',dur:2,w:5,log:'農産物不作と食品値上がり',eff:[{i:0.5,g:-0.15},{i:0.3}]},
+ {id:'fintech',name:'フィンテック革新',dur:3,w:2,log:'決済・金融コストの低下',eff:[{p:0.15,inv:0.3},{p:0.12},{p:0.08}]},
+ {id:'boomer',name:'団塊世代の後期高齢化',dur:4,w:2.5,log:'社会保障費の圧力がピークに',eff:[{pop:-0.04,d:-0.15,i:0.2},{pop:-0.04,d:-0.1},{pop:-0.03},{pop:-0.03}]},
+ {id:'birthspike',name:'出生率の改善傾向',dur:4,w:2,cond:function(S,P){return P.benefit>=115;},log:'子育て支援が実を結び始めた',eff:[{pop:0.03},{pop:0.03},{pop:0.02},{pop:0.02}]},
+ {id:'deflare',name:'デフレ再燃リスク',dur:3,w:2,cond:function(S){return S.pi<1.2;},log:'名目賃金・需要の連鎖低下',eff:[{d:-0.5,i:-1.0,g:-0.4},{d:-0.4,i:-0.7},{d:-0.2,i:-0.3}]},
+ {id:'rateus',name:'米金利急上昇',dur:2,w:3,log:'日米金利差拡大で円売り',eff:[{fx:6,usRate:0.5},{fx:4,usRate:0.3}]},
+ {id:'yenrev',name:'円高方向の大幅調整',dur:2,w:2,cond:function(S){return S.fx>175;},log:'行き過ぎた円安の是正',eff:[{fx:-8,i:-0.4},{fx:-4}]},
+ {id:'watch',name:'財政への信用監視（格付け）',dur:2,w:2.5,cond:function(S){return S._debtPct>260;},log:'財政持続性への疑念が市場に',eff:[{fx:3,i:0.3,inv:-0.4},{fx:2,inv:-0.3}]}
+];
+
+function rngFactory(seed){
+  var a = seed>>>0;
+  function next(){
+    a = (a + 0x6D2B79F5)>>>0;
+    var t = a;
+    t = Math.imul(t ^ (t>>>15), t | 1);
+    t = (t + Math.imul(t ^ (t>>>7), t | 61)) ^ t;
+    return ((t ^ (t>>>14))>>>0) / 4294967296;
+  }
+  next.getState = function(){ return a>>>0; };
+  return next;
+}
+function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
+function participation(P){
+  return clamp(0.615 + 0.0003*(100-P.benefit) + 0.00015*(26-P.corp) + 0.0001*(P.openness-70) - 0.00015*(P.ssi-17), 0.55, 0.72);
+}
+function initState(){
+  var P0 = defaultPolicies();
+  var part = participation(P0);
+  var nominal0 = 699;
+  var benefits = 120, goods = (P0.infra+P0.educ+P0.rd+P0.defense)/100*nominal0 + 10;
+  var gApplied = (benefits+goods)/nominal0*100;
+  var dpc = 2633200*(1-32/100) + 1050000 - 0.75*10/100*(2633200+1050000);
+  return {
+    year:0, realGdp:699, cpi:100, fx:162, pop:12380,
+    debt:1608, avgDebtRate:0.006, eduStock:100, rdStock:100, K:100,
+    u:2.5, pi:2.5, incPC:2633200, dpcPC:dpc,
+    dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied,
+    debtPeak:1608/699*100, active:[], hist:[[699,1000,1620,Math.round(1608/699*1000),25,Math.round(dpc/10000)]]
+  };
+}
+var INIT0 = initState();
+
+function stepGame(S, P, seedIn){
+  var rng = rngFactory(seedIn);
+  var nominal0 = S.realGdp * S.cpi / 100;
+  var debtPct0 = S.debt / nominal0 * 100;
+  var Sc = {}; for (var kk in S) Sc[kk] = S[kk]; Sc._debtPct = debtPct0;
+  var logs = [];
+  var actives = S.active.map(function(a){ return {id:a[0], rem:a[1]}; });
+  var started = [];
+  EVENTS.forEach(function(ev){
+    for (var i=0;i<actives.length;i++) if (actives[i].id===ev.id) return;
+    if (ev.cond && !ev.cond(Sc,P)) return;
+    if (rng() < ev.w/100){ actives.push({id:ev.id, rem:ev.dur}); started.push(ev); }
+  });
+  var E = {g:0,p:0,i:0,fx:0,inv:0,u:0,pop:0,d:0,wage:0,usInfl:0,usRate:0};
+  var nextActives = [];
+  actives.forEach(function(a){
+    var ev = null; for (var j=0;j<EVENTS.length;j++) if (EVENTS[j].id===a.id){ ev = EVENTS[j]; break; }
+    var yi = Math.min(ev.dur - a.rem, ev.eff.length-1);
+    var ef = ev.eff[yi] || {};
+    for (var k in E){ if (ef[k]) E[k] += ef[k]; }
+    if (a.rem > 1){ nextActives.push([a.id, a.rem-1]); }
+    else if (started.indexOf(ev) < 0){ logs.push('収束: ' + ev.name); }
+  });
+  started.forEach(function(ev){ logs.push('開始: ' + ev.name + '（' + ev.dur + '年続く）'); });
+
+  var t = S.year + 1;
+  var eduStock = S.eduStock*0.92 + P.educ*16;
+  var rdStock = S.rdStock*0.92 + P.rd*22;
+  var gProd = clamp(0.25 + 0.008*(rdStock-100) + 0.005*(eduStock-100) + 0.004*(P.openness-70) + E.p, 0, 4);
+  var rp = Math.max(0, debtPct0 - 250) * 0.02;
+  var jgb = Math.max(P.rate,0) + 0.9 + rp;
+  var part = participation(P);
+  var natDecl = 0.0055 + 0.00004*t - 0.000005*(P.benefit-100);
+  var popRate = -natDecl + E.pop/100;
+  var pop = S.pop*(1+popRate) + P.immig*0.85/10;
+  var Lprev = S.pop * S.partApplied;
+  var L = pop*part + P.immig*0.85/10;
+  var laborG = clamp((L - Lprev)/Lprev*100, -2, 5);
+  var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv, 0, 6.5);
+  var K = S.K * (1 + invG/100);
+  var potential = gProd + 0.7*laborG + 0.3*invG;
+  var benefits = 112 * (P.benefit/100) * (S.cpi/100) * (pop/S.pop);
+  var goods = (P.infra+P.educ+P.rd+P.defense)/100*nominal0 + 12*(S.cpi/100);
+  var Gshare = (benefits+goods)/nominal0*100;
+  var dir = P.income + 5 + P.ssi;
+  var demand = clamp(
+      0.8*(Gshare - S.gApplied)
+    + 0.5*((S.dirApplied + 0.75*S.conApplied) - (dir + 0.75*P.consumption))
+    + 0.22*(1.75 - P.rate)
+    + 0.0008*(S.fx - 162)
+    + E.d, -3, 3);
+  var g = clamp(potential + demand + E.g, -5, 5.5);
+  var realGdp = S.realGdp * (1 + g/100);
+  var uTarget = clamp(2.7 - 0.020*(P.openness-70) - 0.012*(26-P.corp) - 0.010*(P.immig-20) + E.u, 1.8, 9);
+  var u = clamp(S.u + 0.35*(uTarget-S.u) + 0.20*Math.max(0,potential-g) - 0.20*Math.max(0,g-potential), 1.8, 12);
+  var noise = (rng()+rng()+rng()+rng()+rng()+rng()-3) * 3.6;
+  var effRate = P.rate + 0.9*clamp(S.pi - 2, -1, 2);
+  var fxMove = 1.0*(S.pi - 2.2 + E.usInfl) - 1.05*(effRate - (4.2 + E.usRate)) + E.fx + noise - 0.03*(S.fx-160)
+             + (P.fxInt===1 ? -3 : (P.fxInt===2 ? 3 : 0));
+  var fx = clamp(S.fx * (1 + fxMove/100), 90, 240);
+  var fxChg = (fx - S.fx)/S.fx*100;
+  var pi = clamp(0.55*S.pi + 0.45*(2.0 + 0.8*(g-potential) + 0.28*fxChg
+             + 0.8*Math.max(0,P.consumption-S.conApplied) - 0.8*Math.max(0,S.conApplied-P.consumption) + E.i), -3, 40);
+  var cpi = S.cpi * (1 + pi/100);
+  var wageG = clamp(0.8 + gProd + 0.5*pi + 0.5*Math.max(0,uTarget-u) + 0.15*Math.max(0,g-potential) + E.wage, 0, 14);
+  var incPC = S.incPC * (1 + wageG/100);
+  var transferPC = 1050000 * (P.benefit/100) * (cpi/100);
+  var grossPC = incPC + transferPC;
+  var dpcPC = Math.max(500000, incPC*(1-dir/100) + transferPC - 0.75*(P.consumption/100)*grossPC);
+  var avgDebtRate = S.avgDebtRate + 0.18*(jgb/100 - S.avgDebtRate);
+  var bScale = nominal0/699;
+  var rev = ((P.income+5)/100)*205*bScale + (P.consumption/100)*340*bScale + (P.corp/100)*50*bScale
+          + (P.inherit/100)*13*bScale + (P.ssi/100)*300*bScale;
+  var interest = S.debt * avgDebtRate;
+  var debt = S.debt + benefits + goods + interest - rev;
+  var debtPct = debt / (realGdp*cpi/100) * 100;
+  var debtPeak = Math.max(S.debtPeak, debtPct);
+  var ca = 5 + 0.25*(fx-162) - 0.05*(P.openness-70);
+  var hist = S.hist.concat([[Math.round(realGdp), Math.round(cpi*10), Math.round(fx*10), Math.round(debtPct*10), Math.round(u*10), Math.round(dpcPC/10000)]]);
+  logs.push('gdp ' + realGdp.toFixed(0) + '兆円(+' + g.toFixed(1) + '%) / 物価+' + pi.toFixed(1) + '% / ' + fx.toFixed(0) + '円 / 債務' + debtPct.toFixed(0) + '% / 実質所得指数' + Math.round(dpcPC/cpi/(INIT0.dpcPC/100)*100));
+  var S2 = {year:t, realGdp:realGdp, cpi:cpi, fx:fx, pop:pop, debt:debt, avgDebtRate:avgDebtRate,
+    eduStock:eduStock, rdStock:rdStock, K:K, u:u, pi:pi, incPC:incPC, dpcPC:dpcPC,
+    dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare,
+    debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb};
+  return {S:S2, logs:logs, rngState:rng.getState()};
+}
+
+function computeResult(S){
+  var baseReal = INIT0.dpcPC / INIT0.cpi;
+  var score = Math.round(S.dpcPC / S.cpi / baseReal * 100);
+  var penalty = 0, notes = [];
+  if (S.debtPeak > 300){ penalty += 12; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
+  if (S.cpi > 250){ penalty += 12; notes.push('高インフレ（物価 ' + (S.cpi/100).toFixed(1) + '倍）'); }
+  else if (S.cpi > 200){ penalty += 6; notes.push('高インフレ（物価 ' + (S.cpi/100).toFixed(1) + '倍）'); }
+  if (penalty) notes.push('ペナルティ −' + penalty);
+  score -= penalty;
+  var band = score>=130?'S':score>=118?'A':score>=108?'B':score>=98?'C':score>=88?'D':'E';
+  var bandText = {S:'黄金時代を築いた',A:'豊かさの拡大に成功',B:'安定成長を保った',C:'小幅な改善にとどまった',D:'ほぼ現状維持',E:'購買力は後退した'}[band];
+  return {score:score, band:band, bandText:bandText, notes:notes, debtPeak:S.debtPeak, cpi:S.cpi, fx:S.fx, pop:S.pop, realGdp:S.realGdp, u:S.u};
+}
+
+var SCALES = [10,10,10,100,1,1000000,10,10,10,100,10,10,100,10,10,1000000,100,10];
+var SKEYS = ['realGdp','cpi','fx','pop','debt','avgDebtRate','eduStock','rdStock','K','u','incPC','dpcPC','pi','dirApplied','conApplied','partApplied','gApplied','debtPeak'];
+function packSave(S,P,rngState){
+  var p = POL.map(function(d){ return Math.round(P[d.k]*PK[d.k]); });
+  var s = SKEYS.map(function(k,i){ return Math.round(S[k]*SCALES[i]); });
+  return {v:2, y:S.year, r:rngState, p:p, s:s, h:S.hist, e:S.active};
+}
+function unpackSave(o){
+  if (!o || o.v!==2 || !Array.isArray(o.p) || !Array.isArray(o.s) || o.p.length!==POL.length || o.s.length!==SKEYS.length) return null;
+  var P = {};
+  POL.forEach(function(d,i){ P[d.k] = o.p[i]/PK[d.k]; });
+  var S = {active:o.e||[], hist:o.h||[], year:o.y};
+  SKEYS.forEach(function(k,i){ S[k] = o.s[i]/SCALES[i]; });
+  return {S:S, P:P, rngState:o.r>>>0};
+}
+if (typeof window !== 'undefined') window.__JPE = {INIT0:INIT0, initState:initState, defaultPolicies:defaultPolicies, stepGame:stepGame, computeResult:computeResult, packSave:packSave, unpackSave:unpackSave, EVENTS:EVENTS, POL:POL};
+/*CORE-END*/
+</script>
+<script>
+'use strict';
+var LSKEY = 'jpe2026' + '_v1';
+var S, P, rngState, finished=false, logs=[];
+
+function freshGame(){
+  S = window.__JPE.initState(); P = window.__JPE.defaultPolicies(); rngState = (Date.now() ^ (Math.random()*0xffffffff))>>>0;
+  finished = false; logs = [];
+}
+function saveGame(){
+  var payload = JSON.stringify(window.__JPE.packSave(S,P,rngState));
+  try { localStorage.setItem(LSKEY, payload); } catch(e){}
+  document.getElementById('saveStatus').textContent = '自動セーブ ' + payload.length + 'B';
+  return payload;
+}
+function loadGame(){
+  var raw = null;
+  try { raw = localStorage.getItem(LSKEY); } catch(e){}
+  if (!raw) return false;
+  var o = null; try { o = JSON.parse(raw); } catch(e){ return false; }
+  var r = window.__JPE.unpackSave(o);
+  if (!r) return false;
+  S = r.S; P = r.P; rngState = r.rngState; finished = (S.year >= 20); logs = rebuildLogs();
+  saveGame();
+  return true;
+}
+function rebuildLogs(){
+  return S.hist.slice(-8).reverse().map(function(h){
+    var y = 2026 + S.hist.indexOf(h);
+    return { y: y, t: 'sum', t2: 'gdp '+h[0]+'兆円 / 物価'+(h[1]/10).toFixed(0)+' / '+(h[2]/10).toFixed(0)+'円 / 債務'+(h[3]/10).toFixed(0)+'% / 実質所得指数'+Math.round(realIdxRow(h)) };
+  });
+}
+
+var INIT_REAL = window.__JPE.INIT0.dpcPC / window.__JPE.INIT0.cpi;function realIdxRow(h){ return (h[5]*10000) / (h[1]/10) / INIT_REAL * 100; }
+var cards = [
+  {lab:'実質所得指数(2026=100)', series:function(){return S.hist.map(realIdxRow);}, color:'#63d68c'},
+  {lab:'物価水準 CPI(2026=100)', series:function(){return S.hist.map(function(r){return r[1]/10;});}, color:'#4db6ff'},
+  {lab:'円相場(円/ドル)', series:function(){return S.hist.map(function(r){return r[2]/10;});}, color:'#ffb454'},
+  {lab:'政府債務(GDP比%)', series:function(){return S.hist.map(function(r){return r[3]/10;});}, color:'#ff6b6b'}
+];
+function fmt(n,d){ return Number(n).toFixed(d); }
+function curVal(idx){
+  if (idx===0) return realIdxRow(S.hist[S.hist.length-1]);
+  if (idx===1) return S.cpi;
+  if (idx===2) return S.fx;
+  if (idx===3) return S.debt/(S.realGdp*S.cpi/100)*100;
+}
+function prevVal(idx){
+  if (S.year===0) return curVal(idx);
+  var h = S.hist[S.hist.length-2];
+  if (idx===0) return realIdxRow(h);
+  if (idx===1) return h[1]/10;
+  if (idx===2) return h[2]/10;
+  if (idx===3) return h[3]/10;
+}
+function buildKpis(){
+  var el = document.getElementById('kpiCards'); el.innerHTML='';
+  cards.forEach(function(c,i){
+    var d = document.createElement('div'); d.className='kpi';
+    d.innerHTML = '<div class="lab">'+c.lab+'</div><div class="val" id="kv'+i+'"></div><div class="dl" id="kd'+i+'"></div><canvas id="kc'+i+'"></canvas>';
+    el.appendChild(d);
+  });
+  var mini = document.getElementById('kpiMini'); mini.innerHTML='';
+  ['実質GDP','人口','失業率','政策金利','名目GDP','1人当たり名目所得'].forEach(function(lab,i){
+    var d = document.createElement('div'); d.className='kpi';
+    d.innerHTML = '<div class="lab">'+lab+'</div><div class="val" id="mv'+i+'"></div>';
+    mini.appendChild(d);
+  });
+}
+function drawSpark(i, arr, color, base){
+  var cv = document.getElementById('kc'+i);
+  if (!cv) return;
+  var dpr = window.devicePixelRatio||1;
+  var w = cv.clientWidth||260, h = cv.clientHeight||42;
+  cv.width = w*dpr; cv.height = h*dpr;
+  var c = cv.getContext('2d'); c.scale(dpr,dpr); c.clearRect(0,0,w,h);
+  if (arr.length<2) return;
+  var vals = arr.slice(); if (base!=null) vals.push(base);
+  var mn = Math.min.apply(null,vals), mx = Math.max.apply(null,vals);
+  if (mx-mn < 1e-9){ mx = mn+1; }
+  if (base!=null){
+    var yb = h-4-(base-mn)/(mx-mn)*(h-8);
+    c.strokeStyle='rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(2,yb); c.lineTo(w-2,yb); c.stroke();
+  }
+  c.strokeStyle=color; c.lineWidth=2; c.beginPath();
+  vals.forEach(function(v,idx){
+    var x = 2 + idx/(vals.length-1)*(w-4);
+    var y = h-4 - (v-mn)/(mx-mn)*(h-8);
+    if (idx===0) c.moveTo(x,y); else c.lineTo(x,y);
+  });
+  c.stroke();
+}
+function renderKpis(){
+  cards.forEach(function(c,i){
+    var v = curVal(i), pv = prevVal(i);
+    var unit = [ ' ', '', ' 円', ' %' ][i];
+    document.getElementById('kv'+i).textContent = fmt(v, i===0?0:(i===1?1:(i===2?1:1))) + unit;
+    var dlt = v - pv;
+    var arrow = dlt>0.05?'▲':(dlt<-0.05?'▼':'—');
+    document.getElementById('kd'+i).textContent = '前年比 ' + arrow + ' ' + fmt(Math.abs(dlt),2);
+    drawSpark(i, c.series(), c.color, i===0?100:null);
+  });
+  var nominal = S.realGdp*S.cpi/100;
+  document.getElementById('mv0').textContent = fmt(S.realGdp,1) + '兆円';
+  document.getElementById('mv1').textContent = (S.pop/10000).toFixed(3) + '千万人';
+  document.getElementById('mv2').textContent = fmt(S.u,1) + '%';
+  document.getElementById('mv3').textContent = fmt(P.rate,2) + '%';
+  document.getElementById('mv4').textContent = fmt(nominal,1) + '兆円';
+  document.getElementById('mv5').textContent = fmt(S.dpcPC/10000,1) + '万円';
+}
+function renderPolicies(){
+  var el = document.getElementById('policies'); el.innerHTML='';
+  var groups = {};
+  window.__JPE.POL.forEach(function(d){ (groups[d.grp]=groups[d.grp]||[]).push(d); });
+  Object.keys(groups).forEach(function(g){
+    var det = document.createElement('details'); det.className='policy-group'; det.open = (g==='税制');
+    det.innerHTML = '<summary>'+g+'</summary>';
+    groups[g].forEach(function(d){
+      var row = document.createElement('div'); row.className='prow';
+      var head = document.createElement('div'); head.className='pt';
+      head.innerHTML = '<span>'+d.label+'</span><span class="pv" id="pv_'+d.k+'"></span>';
+      row.appendChild(head);
+      var hint = document.createElement('div'); hint.className='hint'; hint.textContent = d.hint||'';
+      row.appendChild(hint);
+      if (d.options){
+        var sel = document.createElement('select');
+        d.options.forEach(function(o,i){ var op=document.createElement('option'); op.value=i; op.textContent=o; sel.appendChild(op); });
+        sel.value = P[d.k];
+        sel.addEventListener('change', function(){ P[d.k] = parseInt(sel.value,10); updatePolicyVals(); });
+        row.appendChild(sel);
+      } else {
+        var inp = document.createElement('input'); inp.type='range'; inp.min=d.min; inp.max=d.max; inp.step=d.step; inp.value=P[d.k];
+        inp.addEventListener('input', function(){ P[d.k] = parseFloat(inp.value); updatePolicyVals(); });
+        row.appendChild(inp);
+      }
+      det.appendChild(row);
+    });
+    el.appendChild(det);
+  });
+  updatePolicyVals();
+}
+function updatePolicyVals(){
+  window.__JPE.POL.forEach(function(d){
+    var e = document.getElementById('pv_'+d.k);
+    if (!e) return;
+    e.textContent = d.options ? d.options[P[d.k]] : (fmt(P[d.k], d.step<1?2:0) + (d.unit?(' '+d.unit):''));
+  });
+}
+function renderLog(){
+  var ul = document.getElementById('log'); ul.innerHTML='';
+  logs.slice(0,30).forEach(function(line){
+    var li = document.createElement('li');
+    if (line.t==='ev') li.className='ev'; else if (line.t==='sum') li.className='sum';
+    li.textContent = line.y + '年: ' + line.t2;
+    ul.appendChild(li);
+  });
+}
+function renderHeader(){
+  document.getElementById('yearLabel').textContent = (2026+S.year) + '年' + (S.year===0? '（開始）':'');
+  var idx = Math.round(realIdxRow(S.hist[S.hist.length-1]));
+  document.getElementById('scorePreview').textContent = '購買力指数 ' + idx + ' ／ ' + (20-S.year) + '年残り';
+  var btn = document.getElementById('btnStep');
+  if (finished){ btn.disabled = true; btn.textContent = '終了（2046年）'; }
+  else { btn.disabled = false; btn.textContent = '▶ ' + (2026+S.year+1) + '年へ進む'; }
+}
+function renderAll(){ renderHeader(); renderKpis(); renderLog(); }
+
+function advanceYear(){
+  if (finished) return;
+  var res = window.__JPE.stepGame(S,P,rngState);
+  S = res.S; rngState = res.rngState;
+  res.logs.forEach(function(t){
+    logs.unshift({y:2026+S.year, t:(t.indexOf('開始')===0||t.indexOf('収束')===0)?'ev':'sum', t2:t});
+  });
+  if (S.year>=20) finished = true;
+  saveGame();
+  renderAll();
+  if (finished) showResult();
+}
+function showResult(){
+  var r = window.__JPE.computeResult(S);
+  var ov = document.getElementById('overlay');
+  ov.hidden = false;
+  ov.innerHTML = '<div class="panel"><h3>2046年 — 20年の結末</h3>'+
+   '<div id="bigScore">'+r.score+' <small style="font-size:15px;color:#9fb0c0">購買力指数 (2026=100)</small></div>'+
+   '<div class="res" style="font-size:20px;font-weight:700">評価 '+r.band+' — '+r.bandText+'</div>'+
+   '<div class="res">実質GDP '+fmt(r.realGdp,0)+'兆円 ／ 人口 '+(r.pop/10000).toFixed(2)+'千万人 ／ 失業率 '+fmt(r.u,1)+'% ／ '+fmt(r.fx,0)+'円ドル</div>'+
+   '<div class="res">CPI '+fmt(r.cpi,0)+'（'+fmt(r.cpi/100,2)+'倍） ／ 債務ピーク '+fmt(r.debtPeak,0)+'%GDP</div>'+
+   (r.notes.length? '<div class="note">'+r.notes.join(' ／ ')+'</div>':'')+
+   '<div class="row" style="margin-top:14px; display:flex; gap:8px;"><button onclick="closeOverlay()">続ける（閲覧）</button><button onclick="newGame()">新ゲーム</button></div>'+
+  '</div>';
+}
+function closeOverlay(){ document.getElementById('overlay').hidden = true; }
+function newGame(){ freshGame(); try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); }
+
+function exportSave(){
+  var payload = saveGame();
+  document.getElementById('importBox').value = payload;
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(payload).catch(function(){}); }
+  document.getElementById('saveInfo').textContent = '書き出し ' + payload.length + ' バイト（クリップボードにもコピー）';
+}
+function importSave(){
+  var raw = document.getElementById('importBox').value.trim();
+  if (!raw){ document.getElementById('saveInfo').textContent='JSONを貼り付けてください'; return; }
+  var o=null; try{o=JSON.parse(raw);}catch(e){ document.getElementById('saveInfo').textContent='読み込み失敗: JSONとして不正'; return; }
+  var r = window.__JPE.unpackSave(o);
+  if (!r){ document.getElementById('saveInfo').textContent='読み込み失敗: 形式が不正（v2セーブデータのみ）'; return; }
+  S=r.S; P=r.P; rngState=r.rngState; finished=(S.year>=20); logs=rebuildLogs();
+  saveGame(); renderPolicies(); renderAll();
+  if (finished) showResult();
+  document.getElementById('saveInfo').textContent = '読み込み成功（'+(2026+S.year)+'年時点）';
+}
+
+document.getElementById('btnStep').addEventListener('click', advanceYear);
+document.getElementById('btnNew').addEventListener('click', function(){ if (confirm('現在の実験を捨てて新規開始しますか？')) newGame(); });
+document.getElementById('btnExport').addEventListener('click', exportSave);
+document.getElementById('btnImport').addEventListener('click', importSave);
+document.getElementById('btnHelp').addEventListener('click', function(){
+  var ov = document.getElementById('overlay'); ov.hidden=false;
+  ov.innerHTML = '<div class="panel"><h3>遊び方</h3>'+
+  '<div class="res">・各種政策を設定して「1年進む」を押すと、経済指標が1年分動きます。政策はそのままであれば翌年に自動で引き継がれます。</div>'+
+  '<div class="res">・スコアは2046年時点の「1人当たり実質可処分所得」指数（2026年=100）。つまり同じ商品が何倍買えるようになるか。</div>'+
+  '<div class="res">・実質賃金を伸ばすには生産性投資（教育・R&D）、労働力（移民）、賃上げ環境（低い失業率）が効く。金利と円安はインフレで購買力を削る。</div>'+
+  '<div class="res">・政府債務が膨らみすぎると国債信用不安・円安・金利高の悪循環。財政は毎年の一次収支と利子で変化し続ける。</div>'+
+  '<div class="res">・毎年ランダムイベント（複数年にわたるものも含む）が発生。1年毎にブラウザへ自動セーブ。</div>'+
+  '<div class="row" style="margin-top:14px"><button onclick="closeOverlay()">閉じる</button></div></div>';
+});
+
+if (!loadGame()) freshGame();
+buildKpis(); renderPolicies(); renderAll();
+if (finished) showResult();
+</script>
+</body>
+</html>
