@@ -35,6 +35,8 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 #log li{background:var(--card2); border-left:3px solid #33445a; border-radius:6px; padding:7px 10px; margin-bottom:6px; font-size:13.5px;}
 #log li.ev{border-left-color:var(--warn);}
 #log li.sum{border-left-color:var(--ac); color:var(--sub);}
+#log li.empty{color:var(--sub); border-left-color:#33445a;}
+#log li .rem{color:var(--warn); font-weight:700; white-space:nowrap;}
 details.policy-group{background:var(--card); border:1px solid #24303f; border-radius:10px; margin-bottom:8px;}
 details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;}
 .prow{padding:9px 12px; border-top:1px solid #24303f;}
@@ -84,7 +86,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
       <div class="mini" id="kpiMini"></div>
     </section>
     <section>
-      <h2>イベントログ</h2>
+      <h2>アクティブなイベント</h2>
       <ul id="log"></ul>
     </section>
   </div>
@@ -282,7 +284,6 @@ function stepGame(S, P, seedIn){
   var debtPeak = Math.max(S.debtPeak, debtPct);
   var ca = 5 + 0.25*(fx-162) - 0.05*(P.openness-70);
   var hist = S.hist.concat([[Math.round(realGdp), Math.round(cpi*10), Math.round(fx*10), Math.round(debtPct*10), Math.round(u*10), Math.round(dpcPC/10000)]]);
-  logs.push('gdp ' + realGdp.toFixed(0) + '兆円(+' + g.toFixed(1) + '%) / 物価+' + pi.toFixed(1) + '% / ' + fx.toFixed(0) + '円 / 債務' + debtPct.toFixed(0) + '% / 支出' + govSpend.toFixed(0) + '・歳入' + rev.toFixed(0) + '兆 / 実質所得指数' + Math.round(dpcPC/cpi/(INIT0.dpcPC/100)*100));
   var S2 = {year:t, realGdp:realGdp, cpi:cpi, fx:fx, pop:pop, debt:debt, avgDebtRate:avgDebtRate,
     eduStock:eduStock, rdStock:rdStock, K:K, u:u, pi:pi, incPC:incPC, dpcPC:dpcPC,
     dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare,
@@ -327,11 +328,11 @@ if (typeof window !== 'undefined') window.__JPE = {INIT0:INIT0, initState:initSt
 <script>
 'use strict';
 var LSKEY = 'jpe2026' + '_v3';
-var S, P, rngState, finished=false, logs=[];
+var S, P, rngState, finished=false;
 
 function freshGame(){
   S = window.__JPE.initState(); P = window.__JPE.defaultPolicies(); rngState = (Date.now() ^ (Math.random()*0xffffffff))>>>0;
-  finished = false; logs = [];
+  finished = false;
 }
 function saveGame(){
   var payload = JSON.stringify(window.__JPE.packSave(S,P,rngState));
@@ -346,15 +347,9 @@ function loadGame(){
   var o = null; try { o = JSON.parse(raw); } catch(e){ return false; }
   var r = window.__JPE.unpackSave(o);
   if (!r) return false;
-  S = r.S; P = r.P; rngState = r.rngState; finished = (S.year >= 20); logs = rebuildLogs();
+  S = r.S; P = r.P; rngState = r.rngState; finished = (S.year >= 20);
   saveGame();
   return true;
-}
-function rebuildLogs(){
-  return S.hist.slice(-8).reverse().map(function(h){
-    var y = 2026 + S.hist.indexOf(h);
-    return { y: y, t: 'sum', t2: 'gdp '+h[0]+'兆円 / 物価'+(h[1]/10).toFixed(0)+' / '+(h[2]/10).toFixed(0)+'円 / 債務'+(h[3]/10).toFixed(0)+'% / 実質所得指数'+Math.round(realIdxRow(h)) };
-  });
 }
 
 var INIT_REAL = window.__JPE.INIT0.dpcPC / window.__JPE.INIT0.cpi;function realIdxRow(h){ return (h[5]*10000) / (h[1]/10) / INIT_REAL * 100; }
@@ -480,10 +475,18 @@ function updatePolicyVals(){
 }
 function renderLog(){
   var ul = document.getElementById('log'); ul.innerHTML='';
-  logs.slice(0,30).forEach(function(line){
-    var li = document.createElement('li');
-    if (line.t==='ev') li.className='ev'; else if (line.t==='sum') li.className='sum';
-    li.textContent = line.y + '年: ' + line.t2;
+  var act = S.active || [];
+  if (!act.length){
+    var li0 = document.createElement('li'); li0.className='empty';
+    li0.textContent = '現在アクティブなイベントはありません';
+    ul.appendChild(li0); return;
+  }
+  act.forEach(function(a){
+    var ev = null;
+    window.__JPE.EVENTS.forEach(function(e){ if (e.id===a[0]) ev = e; });
+    if (!ev) return;
+    var li = document.createElement('li'); li.className='ev';
+    li.textContent = ev.name + ' — 残り' + a[1] + '年';
     ul.appendChild(li);
   });
 }
@@ -502,9 +505,6 @@ function advanceYear(){
   if (finished) return;
   var res = window.__JPE.stepGame(S,P,rngState);
   S = res.S; rngState = res.rngState;
-  res.logs.forEach(function(t){
-    logs.unshift({y:2026+S.year, t:(t.indexOf('開始')===0||t.indexOf('収束')===0)?'ev':'sum', t2:t});
-  });
   if (S.year>=20) finished = true;
   saveGame();
   renderAll();
@@ -537,8 +537,8 @@ function importSave(){
   if (!raw){ document.getElementById('saveInfo').textContent='JSONを貼り付けてください'; return; }
   var o=null; try{o=JSON.parse(raw);}catch(e){ document.getElementById('saveInfo').textContent='読み込み失敗: JSONとして不正'; return; }
   var r = window.__JPE.unpackSave(o);
-  if (!r){ document.getElementById('saveInfo').textContent='読み込み失敗: 形式が不正（v2セーブデータのみ）'; return; }
-  S=r.S; P=r.P; rngState=r.rngState; finished=(S.year>=20); logs=rebuildLogs();
+  if (!r){ document.getElementById('saveInfo').textContent='読み込み失敗: 形式が不正（v3セーブデータのみ）'; return; }
+  S=r.S; P=r.P; rngState=r.rngState; finished=(S.year>=20);
   saveGame(); renderPolicies(); renderAll();
   if (finished) showResult();
   document.getElementById('saveInfo').textContent = '読み込み成功（'+(2026+S.year)+'年時点）';
