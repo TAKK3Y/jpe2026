@@ -46,6 +46,10 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 .optbtn{background:#1a2330; border:1px solid #33445a; color:#cfd8e3; border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer;}
 .optbtn:hover{border-color:#4a5b70;}
 .optbtn.on{border-color:var(--good); color:var(--good); font-weight:700;}
+#evPop .evopt{display:flex; flex-direction:column; gap:8px; margin-top:8px;}
+#evPop .optbtn{display:block; width:100%; text-align:left; padding:9px 11px; font-size:13px; line-height:1.35;}
+#evPop .optt{display:block; font-weight:600;}
+#evPop .opteff{display:block; color:var(--sub); font-size:11.5px; margin-top:4px;}
 details.policy-group{background:var(--card); border:1px solid #24303f; border-radius:10px; margin-bottom:8px;}
 details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;}
 .prow{padding:9px 12px; border-top:1px solid #24303f;}
@@ -561,15 +565,25 @@ function updatePolicyVals(){
     e.textContent = base + est;
   });
 }
-function effText(ev, chosen){
-  var sum={};
-  (ev.eff||[]).forEach(function(o){ for (var k in o) sum[k]=(sum[k]||0)+o[k]; });
-  if (ev.opts && chosen!=null && ev.opts[chosen]){ var oe = ev.opts[chosen].eff || ev.opts[chosen]; for (var k2 in oe){ if (k2!=='debtAdd') sum[k2]=(sum[k2]||0)+oe[k2]; } }
+function fmtEff(sum){
   var parts=[];
   function num(k,label){ var v=sum[k]; if(!v) return; var r=Math.round(v*10)/10; if(!r) return; parts.push(label+(r>0?'+'+r:'-'+(-r))); }
   num('g','成長'); num('p','生産性'); num('inv','投資'); num('d','需要'); num('i','物価'); num('wage','賃金'); num('u','失業'); num('pop','人口');
   if (sum.fx){ var f=Math.round(sum.fx); if(f) parts.push((f>0?'円安':'円高')+Math.abs(f)+'%'); }
+  return parts;
+}
+function effText(ev, chosen){
+  var sum={};
+  (ev.eff||[]).forEach(function(o){ for (var k in o) sum[k]=(sum[k]||0)+o[k]; });
+  if (ev.opts && chosen!=null && ev.opts[chosen]){ var oe = ev.opts[chosen].eff || ev.opts[chosen]; for (var k2 in oe){ if (k2!=='debtAdd') sum[k2]=(sum[k2]||0)+oe[k2]; } }
+  var parts=fmtEff(sum);
   return parts.length ? '期間中の影響: '+parts.join('・') : '';
+}
+function optEffText(o){
+  var eff = (o && o.eff) || o || {};
+  var parts = fmtEff(eff);
+  if (eff.debtAdd) parts.push('財政'+(eff.debtAdd>0?'+':'-')+Math.abs(eff.debtAdd)+'兆円');
+  return parts.join('・');
 }
 function renderLog(){
   var ul = document.getElementById('log'); ul.innerHTML='';
@@ -702,14 +716,13 @@ function pauseForEvent(list){
   if (document.getElementById('evPop').hidden) popResume = playing;
   setPlaying(false);
   var ov=document.getElementById('evPop'); ov.hidden=false;
-  var html='<div class="panel"><h3>イベント発生 — 対応を選んでください</h3>'+
-    '<div class="note">選択肢のあるイベントが出現したため一時停止しました。方針を選ぶとゲームが再開します。</div>';
+  var html='<div class="panel"><h3>イベント発生</h3>';
   list.forEach(function(item,idx){
     var a=item.a, ev=item.ev;
     html += '<div style="margin:12px 0 6px"><b>'+ev.name+'</b>（'+(YEAR0+S.year)+'年〜 残り'+a[1]+'年）</div>'+
       '<div class="res">'+(ev.log||'')+'</div>'+
-      '<div class="evopt">'+ev.opts.map(function(o,oi){ return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'">'+o.t+'</button>'; }).join('')+'</div>'+
-      '<div class="ev-why">'+effText(ev,null)+'</div>';
+      '<div class="evopt">'+ev.opts.map(function(o,oi){ var et=optEffText(o); return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'"><span class="optt">'+o.t+'</span>'+(et?'<span class="opteff">'+et+'</span>':'')+'</button>'; }).join('')+'</div>'+
+      (effText(ev,null) ? '<div class="ev-why">'+effText(ev,null)+'</div>' : '');
   });
   html += '</div>';
   ov.innerHTML=html;
