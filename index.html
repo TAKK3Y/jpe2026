@@ -67,13 +67,13 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 .spd{background:#253242; color:var(--tx); border:1px solid #33445a; border-radius:8px; padding:9px 12px; font-weight:700;}
 .spd.on{background:var(--ac); color:#06213a; border-color:var(--ac);}
 #saveStatus{font-size:12px; color:var(--sub); white-space:nowrap; margin-left:auto;}
-#overlay{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
-#overlay[hidden]{display:none;}
-#overlay .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; max-height:calc(100vh - 32px); overflow:auto; -webkit-overflow-scrolling:touch; padding:20px;}
-#overlay h3{font-size:18px; margin-bottom:10px;}
+#overlay,#evPop{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
+#overlay[hidden],#evPop[hidden]{display:none;}
+#overlay,#evPop .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; max-height:calc(100vh - 32px); overflow:auto; -webkit-overflow-scrolling:touch; padding:20px;}
+#overlay,#evPop h3{font-size:18px; margin-bottom:10px;}
 #bigScore{font-size:44px; font-weight:800; color:var(--ac);}
-#overlay .note{color:var(--sub); font-size:13px; margin:8px 0;}
-#overlay .res{font-size:13px; margin:4px 0;}
+#overlay,#evPop .note{color:var(--sub); font-size:13px; margin:8px 0;}
+#overlay,#evPop .res{font-size:13px; margin:4px 0;}
 @media (min-width:860px){
   main{display:grid; grid-template-columns:1.15fr .85fr; gap:14px; align-items:start;}
   .rightcol{display:block;}
@@ -127,6 +127,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
   </div>
 </div>
 <div id="overlay" hidden></div>
+<div id="evPop" hidden></div>
 
 <script>
 /*CORE-START*/
@@ -677,14 +678,54 @@ function updateSeekUI(){
 
 function advanceYear(){
   if (finished) return;
+  var before = {}; (S.active||[]).forEach(function(a){ before[a[0]]=1; });
   var res = window.__JPE.stepGame(S,P,rngState);
   S = res.S; rngState = res.rngState;
   saveGame();
   renderAll();
+  var fresh = choiceEvents().filter(function(a){ return !before[a[0]]; });
+  if (fresh.length && S.year<YEARS){ pauseForEvent(fresh); return; }
   if (S.year>=YEARS){
     finished = true; playing = false; clearTimeout(timerId);
     updatePlayUI(); showResult(); return;
   }
+}
+function choiceEvents(){
+  var out=[];
+  (S.active||[]).forEach(function(a){
+    var ev=null; window.__JPE.EVENTS.forEach(function(e){ if(e.id===a[0]) ev=e; });
+    if (ev && ev.opts && ev.dur>=2){ var chosen=(S.dec?S.dec[a[0]]:null); if (chosen==null) out.push({a:a, ev:ev}); }
+  });
+  return out;
+}
+var popResume=false;
+function pauseForEvent(list){
+  if (document.getElementById('evPop').hidden) popResume = playing;
+  setPlaying(false);
+  var ov=document.getElementById('evPop'); ov.hidden=false;
+  var html='<div class="panel"><h3>イベント発生 — 対応を選んでください</h3>'+
+    '<div class="note">選択肢のあるイベントが出現したため一時停止しました。方針を選ぶとゲームが再開します。</div>';
+  list.forEach(function(item,idx){
+    var a=item.a, ev=item.ev;
+    html += '<div style="margin:12px 0 6px"><b>'+ev.name+'</b>（'+(YEAR0+S.year)+'年〜 残り'+a[1]+'年）</div>'+
+      '<div class="res">'+(ev.log||'')+'</div>'+
+      '<div class="evopt">'+ev.opts.map(function(o,oi){ return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'">'+o.t+'</button>'; }).join('')+'</div>'+
+      '<div class="ev-why">'+effText(ev,null)+'</div>';
+  });
+  html += '</div>';
+  ov.innerHTML=html;
+  Array.from(ov.querySelectorAll('.optbtn')).forEach(function(b){
+    b.addEventListener('click', function(){
+      var item=list[parseInt(b.getAttribute('data-ev'),10)], oi=parseInt(b.getAttribute('data-oi'),10);
+      if(!S.dec) S.dec={};
+      S.dec[item.a[0]]=oi;
+      saveGame(); renderLog();
+      var rest=list.filter(function(x){ return (S.dec?S.dec[x.a[0]]:null)==null; });
+      if (rest.length){ pauseForEvent(rest); return; }
+      ov.hidden=true;
+      if (popResume && !finished) setPlaying(true); else updatePlayUI();
+    });
+  });
 }
 function showResult(){
   var r = window.__JPE.computeResult(S);
