@@ -577,7 +577,7 @@ function effText(ev, chosen){
   (ev.eff||[]).forEach(function(o){ for (var k in o) sum[k]=(sum[k]||0)+o[k]; });
   if (ev.opts && chosen!=null && ev.opts[chosen]){ var oe = ev.opts[chosen].eff || ev.opts[chosen]; for (var k2 in oe){ if (k2!=='debtAdd') sum[k2]=(sum[k2]||0)+oe[k2]; } }
   var parts=fmtEff(sum);
-  return parts.length ? '期間中の影響: '+parts.join('・') : '';
+  return parts.join('・');
 }
 function optEffText(o){
   var eff = (o && o.eff) || o || {};
@@ -716,13 +716,13 @@ function pauseForEvent(list){
   if (document.getElementById('evPop').hidden) popResume = playing;
   setPlaying(false);
   var ov=document.getElementById('evPop'); ov.hidden=false;
-  var html='<div class="panel"><h3>イベント発生</h3>';
+  var html='<div class="panel">';
   list.forEach(function(item,idx){
     var a=item.a, ev=item.ev;
     html += '<div style="margin:12px 0 6px"><b>'+ev.name+'</b>（'+(YEAR0+S.year)+'年〜 残り'+a[1]+'年）</div>'+
       '<div class="res">'+(ev.log||'')+'</div>'+
-      '<div class="evopt">'+ev.opts.map(function(o,oi){ var et=optEffText(o); return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'"><span class="optt">'+o.t+'</span>'+(et?'<span class="opteff">'+et+'</span>':'')+'</button>'; }).join('')+'</div>'+
-      (effText(ev,null) ? '<div class="ev-why">'+effText(ev,null)+'</div>' : '');
+      (effText(ev,null) ? '<div class="ev-why">'+effText(ev,null)+'</div>' : '')+
+      '<div class="evopt">'+ev.opts.map(function(o,oi){ var et=optEffText(o); return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'"><span class="optt">'+o.t+'</span>'+(et?'<span class="opteff">'+et+'</span>':'')+'</button>'; }).join('')+'</div>';
   });
   html += '</div>';
   ov.innerHTML=html;
