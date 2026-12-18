@@ -139,6 +139,7 @@ var POL = [
  {k:'inherit',label:'相続・贈与税率',min:0,max:100,step:1,def:15,unit:'%',grp:'税制',hint:'資産移転・事業承継に影響（効果は小さい）'},
  {k:'ssi',label:'社会保険料負担率',min:0,max:100,step:0.5,def:17,unit:'%',grp:'社会保障',hint:'上げる→負担増・参加率やや↓、社会保障の財源'},
  {k:'benefit',label:'社会保障給付水準',min:40,max:180,step:1,def:100,unit:'指数',grp:'社会保障',hint:'100≈112兆円/年（現実の社会保険・社会保障給付計上）。上げると財政負担↑、出生・消費に良い影響'},
+ {k:'child',label:'子育て支援',min:0,max:200,step:5,def:100,unit:'指数',grp:'社会保障',hint:'100=現行の児童手当・保育・子育て支援の合計水準。上げると出生率（合計特殊出生率）が数年遅れで上昇し、15年後に生産年齢人口が増える'},
  {k:'infra',label:'インフラ投資',min:0,max:4,step:0.1,def:0.9,unit:'%GDP',grp:'財政支出',hint:'値の横に兆円表示。現実の公共投資は概ね6〜8兆円'},
  {k:'educ',label:'教育投資',min:0,max:3,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'現実の教育・科学費は約5〜6兆円。数年遅れで生産性↑'},
  {k:'rd',label:'R&D・産業補助金',min:0,max:3,step:0.1,def:0.4,unit:'%GDP',grp:'財政支出',hint:'現実の政府R&D直接支援+産業補助は約2〜3兆円。生産性↑（教育より強い）'},
@@ -149,7 +150,7 @@ var POL = [
  {k:'immig',label:'年間移民受入',min:0,max:2000,step:25,def:30,unit:'千人/年',grp:'国際・移民',hint:'労働力↑失業↓、社会摩擦でイベント変化。現実の受入は約16〜30万人/年'},
   {k:'qe',label:'日銀の国債買入（QE）',min:0,max:4,step:0.25,def:0,unit:'%GDP/年',grp:'金融・為替',hint:'上げる→長期金利を抑え債務リロールの雪崩を防ぐ。ただし円安・インフレ圧力（財政ファイナンス）'}
  ];
- var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
+ var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,child:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
 function defaultPolicies(){ var p={}; POL.forEach(function(d){p[d.k]=d.def;}); return p; }
 
 var EVENTS = [
@@ -168,7 +169,7 @@ var EVENTS = [
  {id:'china',name:'中国経済の減速',dur:4,w:4,log:'対中貿易・観光の縮小',eff:[{d:-0.5,g:-0.2},{d:-0.4},{d:-0.3},{d:-0.2}]},
  {id:'yenspiral',name:'円安進行スパイラル',dur:3,w:3,cond:function(S){return S.fx>172;},log:'輸入物価が上昇し円安が自己強化',eff:[{fx:5,i:0.8},{fx:4,i:0.7},{fx:2,i:0.4}]},
  {id:'jgbcrisis',name:'JGB（国債）信用不安',dur:3,w:2,cond:function(S){return S._debtPct>280;},log:'財政不信で長期金利急騰・円売り',eff:[{i:1.5,fx:12,inv:-1.5,g:-0.8},{i:1.2,fx:8,inv:-1.0,g:-0.5},{i:0.6,fx:4,inv:-0.4}]},
- {id:'aging',name:'高齢化衝撃（後期高齢者急増）',dur:5,w:3,log:'医療・介護費と労働力不足が顕在化',eff:[{pop:-0.05,i:0.3,d:-0.2},{pop:-0.05,d:-0.2},{pop:-0.04},{pop:-0.04},{pop:-0.03}]},
+ {id:'aging',name:'高齢化衝撃（後期高齢者急増）',dur:5,w:3,log:'医療・介護費と労働力不足が顕在化',eff:[{pop:-0.05,work:-3,i:0.3,d:-0.2},{pop:-0.05,work:-2,d:-0.2},{pop:-0.04,work:-2},{pop:-0.04},{pop:-0.03}]},
  {id:'immiboom',name:'社会の受入機運高まり',dur:4,w:2,cond:function(S,P){return P.immig>=150;},log:'移民受入が定着し労働力に',eff:[{u:-0.25,pop:0.1},{u:-0.2,pop:0.08},{u:-0.15},{u:-0.1}]},
  {id:'wagesurge',name:'賃上げ機運の高まり',dur:3,w:3,cond:function(S){return S.u<3.2;},log:'春季交渉で大幅賃上げ',eff:[{wage:1.2,i:0.3,d:0.2},{wage:0.9,i:0.2},{wage:0.4}]},
  {id:'green',name:'グリーンエネルギー移行',dur:5,w:2.5,log:'再生可能・送電網への大型投資',eff:[{inv:1.0,g:0.2,i:0.2},{inv:0.8,g:0.2},{inv:0.6,g:0.15},{inv:0.4,g:0.1},{g:0.1}]},
@@ -179,8 +180,8 @@ var EVENTS = [
  {id:'mideast',name:'中東情勢の緊迫',dur:2,w:3,log:'原油供給リスク',eff:[{i:1.0,fx:2,g:-0.2},{i:0.5}]},
  {id:'heatwave',name:'異常気象・食料価格高騰',dur:2,w:5,log:'農産物不作と食品値上がり',eff:[{i:0.5,g:-0.15},{i:0.3}]},
  {id:'fintech',name:'フィンテック革新',dur:3,w:2,log:'決済・金融コストの低下',eff:[{p:0.15,inv:0.3},{p:0.12},{p:0.08}]},
- {id:'boomer',name:'団塊世代の後期高齢化',dur:4,w:2.5,log:'社会保障費の圧力がピークに',eff:[{pop:-0.04,d:-0.15,i:0.2},{pop:-0.04,d:-0.1},{pop:-0.03},{pop:-0.03}]},
- {id:'birthspike',name:'出生率の改善傾向',dur:4,w:2,cond:function(S,P){return P.benefit>=115;},log:'子育て支援が実を結び始めた',eff:[{pop:0.03},{pop:0.03},{pop:0.02},{pop:0.02}]},
+ {id:'boomer',name:'団塊世代の後期高齢化',dur:4,w:2.5,log:'社会保障費の圧力がピークに',eff:[{pop:-0.04,work:-2.5,d:-0.15,i:0.2},{pop:-0.04,work:-2,d:-0.1},{pop:-0.03,work:-1.5},{pop:-0.03}]},
+ {id:'birthspike',name:'出生率の改善傾向',dur:4,w:2,cond:function(S,P){return P.child>=115 || P.benefit>=125;},log:'子育て支援が実を結び出生率が上がり始めた',eff:[{fert:0.8,pop:0.02},{fert:0.6,pop:0.02},{fert:0.4},{fert:0.2}]},
  {id:'deflare',name:'デフレ再燃リスク',dur:3,w:2,cond:function(S){return S.pi<1.2;},log:'名目賃金・需要の連鎖低下',eff:[{d:-0.5,i:-1.0,g:-0.4},{d:-0.4,i:-0.7},{d:-0.2,i:-0.3}]},
  {id:'rateus',name:'米金利急上昇',dur:2,w:3,log:'日米金利差拡大で円売り',eff:[{fx:6,usRate:0.5},{fx:4,usRate:0.3}]},
  {id:'yenrev',name:'円高方向の大幅調整',dur:2,w:2,cond:function(S){return S.fx>175;},log:'行き過ぎた円安の是正',eff:[{fx:-8,i:-0.4},{fx:-4}]},
@@ -201,7 +202,18 @@ function rngFactory(seed){
 }
 function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
 function participation(P){
-  return clamp(0.615 + 0.0003*(100-P.benefit) + 0.00015*(26-P.corp) + 0.0001*(P.openness-70) - 0.00015*(P.ssi-17), 0.55, 0.72);
+  // 生産年齢人口(15〜64歳)に対する労働参加率（現実は約0.86）
+  return clamp(0.865 + 0.0003*(100-P.benefit) + 0.00015*(26-P.corp) + 0.0001*(P.openness-70) - 0.00015*(P.ssi-17), 0.72, 0.96);
+}
+function fertTarget(S,P,E){
+  // 合計特殊出生率の目標。子育て支援・給付水準は正、実質手取りの悪化・債務負担は負
+  var incomeEff = 0.12*(clamp(S.dpcPC/INIT0.dpcPC, 0.6, 1.4) - 1);
+  var debtDrag = -0.0002*Math.max(0, S.debt/S.pop - 130);
+  return clamp(1.05 + 0.0030*(P.child-100) + 0.0012*(P.benefit-100) + incomeEff + debtDrag + 0.15*(E.fert||0), 0.5, 2.6);
+}
+function laborSupply(working, young, old, part){
+  // 生産年齢人口が主体。年少は12%、老年は6%が従業者として加算
+  return working*part + young*0.12*part + old*0.06*part;
 }
 function initState(){
   var P0 = defaultPolicies();
@@ -210,25 +222,32 @@ function initState(){
   var benefits = 112, goods = (P0.infra+P0.educ+P0.rd+P0.defense)/100*nominal0 + 12;
   var gApplied = (benefits+goods)/nominal0*100;
   var dpc = 2633200*(1-32/100) + 1050000 - 0.75*10/100*(2633200+1050000);
+  var labor = laborSupply(7400, 1440, 3540, part) + P0.immig*0.85/10;
   return {
     year:0, realGdp:699, cpi:100, fx:162, pop:12380,
+    working:7400, old:3540, young:1440, tfr:1.15, births:72, labor: labor,
     debt:1608, avgDebtRate:0.006, eduStock:100, rdStock:100, K:100,
     u:2.5, pi:2.5, incPC:2633200, dpcPC:dpc,
     dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied,
     govSpend:benefits+goods+1608*0.006,
     debtPeak:1608/699*100, active:[], dec:{}, q:POL.map(function(d){return d.def;}), fric:0, ca:5, jgb:0,
-    hist:[encodeHistRow({realGdp:699, cpi:100, fx:162, debtPct:1608/699*100, u:2.5, dpcPC:dpc, pi:2.5, debt:1608, avgDebtRate:0.006, govSpend:benefits+goods+1608*0.006, incPC:2633200, pop:12380, eduStock:100, rdStock:100, K:100, dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied, fric:0, ca:5, jgb:0})]
+    hist:[encodeHistRow({realGdp:699, cpi:100, fx:162, debtPct:1608/699*100, u:2.5, dpcPC:dpc, pi:2.5, debt:1608, avgDebtRate:0.006, govSpend:benefits+goods+1608*0.006, incPC:2633200, pop:12380, eduStock:100, rdStock:100, K:100, dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied, fric:0, ca:5, jgb:0, working:7400, old:3540, young:1440, tfr:1.15, births:72, labor:labor})]
   };
 }
 var INIT0 = initState();
 // hist row columns: 0 realGdp,1 cpi*10,2 fx*10,3 debtPct*10,4 u*10,5 dpcPC/1e4 (v3 layout, kept),
 // extended (v4.3): 6 pi*10,7 debt*10,8 avgDebtRate*10000,9 govSpend*10,10 incPC/1e3,11 pop*100,
 // 12 eduStock*10,13 rdStock*10,14 K*10,15 dirApplied*10,16 conApplied*10,17 partApplied*10,18 gApplied*10,19 fric*100,20 ca*10,21 jgb*10
+// v5.1 population: 22 working*10,23 old*10,24 young*10,25 tfr*100,26 births*100,27 labor*10,28 old/working*1000, 29 oldShare*10, 30 workShare*10, 31 partApplied*100
 function encodeHistRow(o){
   return [Math.round(o.realGdp), Math.round(o.cpi*10), Math.round(o.fx*10), Math.round(o.debtPct*10), Math.round(o.u*10), Math.round(o.dpcPC/10000),
     Math.round(o.pi*10), Math.round(o.debt*10), Math.round(o.avgDebtRate*10000), Math.round(o.govSpend*10), Math.round(o.incPC/1000), Math.round(o.pop*100),
     Math.round(o.eduStock*10), Math.round(o.rdStock*10), Math.round(o.K*10), Math.round(o.dirApplied*10), Math.round(o.conApplied*10), Math.round(o.partApplied*10),
-    Math.round(o.gApplied*10), Math.round((o.fric||0)*100), Math.round((o.ca||0)*10), Math.round((o.jgb||0)*10)];
+    Math.round(o.gApplied*10), Math.round((o.fric||0)*100), Math.round((o.ca||0)*10), Math.round((o.jgb||0)*10),
+    Math.round((o.working||0)*10), Math.round((o.old||0)*10), Math.round((o.young||0)*10), Math.round((o.tfr||0)*100),
+    Math.round((o.births||0)*100), Math.round((o.labor||0)*10), Math.round(((o.old||0)/(o.working||1))*1000),
+    Math.round(((o.old||0)/((o.working||0)+(o.old||0)+(o.young||0)))*1000), Math.round(((o.working||0)/((o.working||0)+(o.old||0)+(o.young||0)))*1000),
+    Math.round((o.partApplied||0)*100)];
 }
 
 function stepGame(S, P, seedIn){
@@ -249,7 +268,7 @@ function stepGame(S, P, seedIn){
     else if (ev.id==='yenrev'){ wv = clamp(2.5 + (Sc.fx-175)*0.10, 0, 55); }
     if (rng() < wv/100){ actives.push({id:ev.id, rem:ev.dur}); started.push(ev); }
   });
-  var E = {g:0,p:0,i:0,fx:0,inv:0,u:0,pop:0,d:0,wage:0,usInfl:0,usRate:0};
+  var E = {g:0,p:0,i:0,fx:0,inv:0,u:0,pop:0,d:0,wage:0,usInfl:0,usRate:0,fert:0,work:0};
   var extraDebt = 0;
   var nextActives = [];
   actives.forEach(function(a){
@@ -279,18 +298,29 @@ function stepGame(S, P, seedIn){
   var qeVal = clamp(P.qe||0, 0, 4);
   var jgb = Math.max(0.1, Math.max(P.rate,0) + 0.9 + rp - 1.1*qeVal);
   var part = participation(P);
-  var natDecl = 0.0055 + 0.00004*t - 0.000005*(P.benefit-100);
-  var popRate = -natDecl + E.pop/100;
-  var pop = S.pop*(1+popRate) + P.immig*0.85/10;
-  var Lprev = S.pop * S.partApplied;
-  var L = pop*part + P.immig*0.85/10;
+  // --- 人口モデル（年齢コホート、万人）: 出生率(TFR)と生産年齢人口を明示 ---
+  var immigW = P.immig*0.85/10;
+  var tfr = clamp(S.tfr + 0.18*(fertTarget(S,P,E) - S.tfr), 0.5, 3.0);
+  var births = Math.max(1, S.working*0.0085*tfr) + immigW*0.12;
+  var toWork = S.young/15*(1 + E.work/100);
+  var toOld  = S.working*0.0198;
+  var deathW = S.working*Math.max(0.0030, 0.0042 - 0.00001*t);
+  var deathO = S.old*Math.max(0.0280, 0.0360 - 0.00003*t);
+  var deathY = S.young*0.0004;
+  var popShock = (E.pop/100)*S.pop;
+  var working = Math.max(3000, S.working - toOld - deathW + toWork + immigW + 0.6*popShock);
+  var old = Math.max(1000, S.old + toOld - deathO + 0.3*popShock);
+  var young = Math.max(300, S.young - toWork + births - deathY + 0.1*popShock);
+  var pop = working + old + young;
+  var Lprev = S.labor;
+  var L = laborSupply(working, young, old, part) + immigW;
   var laborG = clamp((L - Lprev)/Lprev*100, -2, 5);
   var startedNames = {}; started.forEach(function(ev){ startedNames[ev.id]=true; });
   var fric = 0;
   if (S.q){ var totq = 0; for (var qi = 0; qi < POL.length; qi++){ var pd = POL[qi]; var prevq = S.q[qi]; if (typeof prevq === 'number'){ totq += Math.abs(P[pd.k]-prevq)/((pd.max-pd.min)||1); } } if (totq > 0.15) fric = Math.min(2.2, totq - 0.15); }
   var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv + 0.15*qeVal - 0.95*fric - 0.08*Math.max(0,(S.gApplied-26)), 0, 6.5);
   var K = S.K * (1 + invG/100);
-  var potential = gProd + 0.7*laborG + 0.3*invG;
+  var potential = gProd + 0.55*laborG + 0.35*invG;  // 労働力減少(生産年齢人口)が潜在成長を削る
   var benefits = 112 * (P.benefit/100) * (S.cpi/100) * (pop/S.pop) * (1 - 0.03*Math.min(2, P.immig/1000));
   var goods = (P.infra+P.educ+P.rd+P.defense)/100*nominal0 + 12*(S.cpi/100);
   var Gshare = (benefits+goods)/nominal0*100;
@@ -332,11 +362,12 @@ function stepGame(S, P, seedIn){
   var debtPct = debt / nominalNow * 100;
   var debtPeak = Math.max(S.debtPeak, debtPct);
   var ca = 5 + 0.25*(fx-162) - 0.05*(P.openness-70);
-  var hist = S.hist.concat([encodeHistRow({realGdp:realGdp, cpi:cpi, fx:fx, debtPct:debtPct, u:u, dpcPC:dpcPC, pi:pi, debt:debt, avgDebtRate:avgDebtRate, govSpend:govSpend, incPC:incPC, pop:pop, eduStock:eduStock, rdStock:rdStock, K:K, dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare, fric:fric, ca:ca, jgb:jgb})]);
+  var hist = S.hist.concat([encodeHistRow({realGdp:realGdp, cpi:cpi, fx:fx, debtPct:debtPct, u:u, dpcPC:dpcPC, pi:pi, debt:debt, avgDebtRate:avgDebtRate, govSpend:govSpend, incPC:incPC, pop:pop, eduStock:eduStock, rdStock:rdStock, K:K, dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare, fric:fric, ca:ca, jgb:jgb, working:working, old:old, young:young, tfr:tfr, births:births, labor:L})]);
   var S2 = {year:t, realGdp:realGdp, cpi:cpi, fx:fx, pop:pop, debt:debt, avgDebtRate:avgDebtRate,
     eduStock:eduStock, rdStock:rdStock, K:K, u:u, pi:pi, incPC:incPC, dpcPC:dpcPC,
     dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare,
-    govSpend:govSpend,    debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb, dec:nextDec, q:POL.map(function(d){return P[d.k];}), fric:fric};
+    govSpend:govSpend,    debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb, dec:nextDec, q:POL.map(function(d){return P[d.k];}), fric:fric,
+    working:working, old:old, young:young, tfr:tfr, births:births, labor:L};
   return {S:S2, logs:logs, rngState:rng.getState()};
 }
 
@@ -357,8 +388,8 @@ function computeResult(S){
   return {score:score, band:band, bandText:bandText, notes:notes, debtPeak:S.debtPeak, cpi:S.cpi, fx:S.fx, pop:S.pop, realGdp:S.realGdp, u:S.u};
 }
 
-var SCALES = [10,10,10,100,1,1000000,10,10,10,100,10,10,100,10,10,1000000,100,10,10];
-var SKEYS = ['realGdp','cpi','fx','pop','debt','avgDebtRate','eduStock','rdStock','K','u','incPC','dpcPC','pi','dirApplied','conApplied','partApplied','gApplied','debtPeak','govSpend'];
+var SCALES = [10,10,10,100,1,1000000,10,10,10,100,10,10,100,10,10,1000000,100,10,10,10,10,10,100,100,10];
+var SKEYS = ['realGdp','cpi','fx','pop','debt','avgDebtRate','eduStock','rdStock','K','u','incPC','dpcPC','pi','dirApplied','conApplied','partApplied','gApplied','debtPeak','govSpend','working','old','young','tfr','births','labor'];
 function packSave(S,P,rngState){
   var p = POL.map(function(d){ return Math.round(P[d.k]*PK[d.k]); });
   var s = SKEYS.map(function(k,i){ return Math.round((typeof S[k]==='number'?S[k]:0)*SCALES[i]); });
@@ -368,8 +399,8 @@ function packSave(S,P,rngState){
 }
 function unpackSave(o){
   if (!o || (o.v!==3 && o.v!==4) || !Array.isArray(o.p) || !Array.isArray(o.s)) return null;
-  if (o.p.length!==POL.length && o.p.length!==14) return null;
-  if (o.s.length!==SKEYS.length && o.s.length!==22 && o.s.length!==21) return null;
+  if (o.p.length!==POL.length && o.p.length!==14 && o.p.length!==15) return null;
+  if (o.s.length!==SKEYS.length && o.s.length!==22 && o.s.length!==21 && o.s.length!==20 && o.s.length!==19) return null;
   var P = {};
   POL.forEach(function(d,i){ var raw = (i < o.p.length) ? o.p[i] : NaN; P[d.k] = (typeof raw==='number' && isFinite(raw)) ? Math.min(d.max, Math.max(d.min, raw/PK[d.k])) : d.def; });
   var S = {active:Array.isArray(o.e)?o.e.filter(function(a){return Array.isArray(a)&&a.length===2;}) :[], hist:Array.isArray(o.h)?o.h.filter(function(r){return Array.isArray(r)&&r.length>=6 && r.every(function(n){return typeof n==='number' && isFinite(n);});}) :[], year:0, dec:{}, q:null};
@@ -418,12 +449,19 @@ var DASHCARDS = [
   {subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0},{c:10, lab:'1人当たり名目', unit:'万円', div:1, dec:0},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#63d68c','#ffd166','#4db6ff']},
   {subs:[{c:1, lab:'物価水準CPI', unit:'', div:10, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場', unit:'円/ドル', div:10, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
   {subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:7, lab:'債務絶対量', unit:'兆円', div:10, dec:0},{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#b39ddb','#63d68c']},
-  {subs:[{c:11, lab:'人口', unit:'億人', div:1000000, dec:3},{c:4, lab:'失業率', unit:'%', div:10, dec:1},{c:17, lab:'労働参加率', unit:'%', div:0.1, dec:1}], colors:['#f4a261','#ff4d6d','#80cbc4']}
+  {subs:[{c:11, lab:'人口', unit:'億人', div:1000000, dec:3},{c:4, lab:'失業率', unit:'%', div:10, dec:1},{c:31, lab:'労働参加率', unit:'%', div:1, dec:1}], colors:['#f4a261','#ff4d6d','#80cbc4']}
+];
+var POPCARDS = [
+  {title:'年齢別人口', subs:[{c:22, lab:'生産年齢(15〜64)', unit:'万人', div:10, dec:0},{c:23, lab:'老年(65+)', unit:'万人', div:10, dec:0},{c:24, lab:'年少(0〜14)', unit:'万人', div:10, dec:0}], colors:['#4db6ff','#f4a261','#80cbc4']},
+  {title:'出生率', subs:[{c:25, lab:'合計特殊出生率', unit:'', div:100, dec:2},{c:26, lab:'年間出生数', unit:'万人', div:100, dec:1},{c:11, lab:'総人口', unit:'億人', div:1000000, dec:3}], colors:['#ffd166','#ff8a80','#63d68c']},
+  {title:'労働力', subs:[{c:27, lab:'労働力人口', unit:'万人', div:10, dec:0},{c:31, lab:'参加率(生産年齢)', unit:'%', div:1, dec:1},{c:4, lab:'失業率', unit:'%', div:10, dec:1}], colors:['#63d68c','#00d2ff','#ff4d6d']},
+  {title:'人口比率', subs:[{c:30, lab:'生産年齢比率', unit:'%', div:10, dec:1},{c:29, lab:'老年比率', unit:'%', div:10, dec:1},{c:28, lab:'老年扶養比', unit:'%', div:10, dec:1}], colors:['#4db6ff','#f4a261','#b39ddb']}
 ];
 function buildDash(){
   var vp = document.getElementById('dashPages'); vp.innerHTML='';
   var pages = [
     {title:'主要指標', cards: DASHCARDS.map(function(cd){ return {cd:cd, grp:null}; })},
+    {title:'人口・労働', cards: POPCARDS.map(function(cd){ return {cd:cd, grp:null}; })},
     {title:'その他データ', cards: (function(){ var out=[]; STGROUPS.forEach(function(g){ g.cards.forEach(function(cd){ out.push({cd:cd, grp:g.name}); }); }); return out; })()}
   ];
   var cards = [];
@@ -433,7 +471,7 @@ function buildDash(){
     pg.cards.forEach(function(item){
       item.ci = cards.length; cards.push(item);
       var cd = item.cd;
-      var sub = item.grp ? item.grp+'：'+cd.title : '';
+      var sub = item.grp ? item.grp+'：'+cd.title : (cd.title||'');
       html += '<div class="dcard">'+(sub?'<div class="dgrp">'+sub+'</div>':'');
       cd.subs.forEach(function(sb,si){
         html += '<div class="dline"><span class="dot" style="background:'+cd.colors[si]+'"></span>'
@@ -718,6 +756,7 @@ document.getElementById('btnHelp').addEventListener('click', function(){
   '<div class="res">・スコアは' + (2026+YEARS) + '年時点の「1人当たり実質可処分所得」指数（2026年=100）。つまり同じ商品が何倍買えるようになるか。</div>'+
   '<div class="res">・実質賃金を伸ばすには生産性投資（教育・R&D）、労働力（移民）、賃上げ環境（低い失業率）が効く。金利と円安はインフレで購買力を削る。</div>'+
   '<div class="res">・政府債務が膨らみすぎると国債信用不安・円安・金利高の悪循環。財政は毎年の一次収支と利子で変化し続ける。</div>'+
+  '<div class="res">・人口は年齢コホートで動く。合計特殊出生率（初期1.15）×生産年齢人口で出生数が決まり、15年後に生産年齢人口へ、65歳で老年人口へ移動する。生産年齢人口（初期7,400万人）は毎年1,000万人超が65歳に到達し、出生数を上回るため減少し続ける。労働供給と社会保障負担に直接効く。</div>'+
   '<div class="res">・税率スライダー（所得税・消費税・法人税・相続・社会保険料）は0〜100%まで設定できます。税率0は歳入が給付を下回り国債増発・インフレに、100%は税収で債務が縮小する代わりに需要と可処分所得が落ちます。ダッシュボードの「実効所得税率」は所得税+社会保険料+5の合計負担率です。</div>'+
   '<div class="res">・財政の規模(2026年初期): 社会保障給付≈112兆円 + 公共投資・教育・R&D・防衛≈20兆円 + その他経費≈12兆円 + 国債利子≈9.6兆円 = 政府支出≈154兆円/年（現実の国・地方合わせた財政支出≈160兆円相当）。歳入は税金≈80兆円 + 社会保険料≈51兆円。スライダーの横に兆円換算を表示します。</div>'+
   '<div class="res">・改革の摩擦：一度に大きな政策転換をすると翌年の投資・成長が押し下げられる。段階的な改革が有利。</div>'+
