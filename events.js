@@ -89,4 +89,85 @@ window.JPE_EVENTS = [
  opts:[{label:'企業再編で生産性へ転換',eff:{g:1.8,inv:4,u:-1.2},desc:'効率化は進むが痛みも出る'},
        {label:'雇用維持優先で支援継続',eff:{work:3,debtAdd:45,u:-0.3,g:-0.8},desc:'雇用は守るが非効率が残る'}]},
 
+  /* ===== 政策依存イベント（あなたの政策が条件を満たしたときだけ起こる） ===== */
+  {id:'taxrevolt',name:'消費税引き上げへの反発',once:true,w:5,dur:3,cond:function(S,P){return P.consumption>=15;},
+   eff:[{g:-2.2,p:1.6},{g:-1.4,p:0.9},{g:-0.6}],
+   opts:[{label:'低所得層に現金給付で還元',eff:{d:2.4,p:-1.2,g:0.6,work:1},desc:'消費は持ち直すが一時的な財政出動'},
+         {label:'予定通り進める（減税要求を退ける）',eff:{p:0.8,g:-0.8,u:-0.3},desc:'税収は保つが消費と支持率が冷える'}]},
+
+  {id:'capflight',name:'企業本社機能の海外移転',once:true,w:5,dur:4,cond:function(S,P){return P.corp>=34;},
+   eff:[{inv:-7,g:-1.6,u:0.8},{inv:-9,g:-2.0,u:1.1},{inv:-6,g:-1.4,u:0.7},{inv:-3}],
+   opts:[{label:'特定特区と減税で引き留める',eff:{debtAdd:35,inv:6,g:1.2},desc:'戻ってくるが税収は減る'},
+         {label:'移転は容認、国内の雇用受け皿を拡充',eff:{work:3,u:-1.2,d:1.5},desc:'企業は出るが労働市場は支えられる'}]},
+
+  {id:'braindrain',name:'事業承継の断絶・資産国外流出',once:true,w:4,dur:3,cond:function(S,P){return P.inherit>=30;},
+   eff:[{inv:-5,g:-1.2},{inv:-6,g:-1.5},{inv:-3}],
+   opts:[{label:'承継猶予と中小企業支援を拡充',eff:{debtAdd:25,inv:5,g:1.0,work:1.5},desc:'会社は残るが財政を使う'},
+         {label:'原則課税を維持',eff:{g:-0.6,u:0.6},desc:'公平性は保つが廃業が増える'}]},
+
+  {id:'insufriction',name:'社会保険料の負担限界',once:true,w:4,dur:3,cond:function(S,P){return P.ssi>=22;},
+   eff:[{work:-3.5,g:-1.0,u:0.7},{work:-3.0,g:-0.8},{work:-1.5}],
+   opts:[{label:'低所得層の保険料を減免',eff:{d:2.2,work:2.5,g:0.8},desc:'労働参加は戻るが財源が必要'},
+         {label:'給付を切り下げて負担据え置き',eff:{pop:-0.6,fert:-0.06,g:-0.5},desc:'財政は楽になるが生活が苦しくなる'}]},
+
+  {id:'laborscarcity',name:'人手不足の慢性化',once:true,w:5,dur:4,cond:function(S,P){return S.u>=5.0;},
+   eff:[{g:-1.6,u:-0.4,work:1},{g:-1.8,u:-0.5,work:1},{g:-1.2},{g:-0.6}],
+   opts:[{label:'自動化・省力化投資を補助',eff:{debtAdd:30,inv:8,g:2.0,work:2},desc:'生産性は上がるが資本が要る'},
+         {label:'賃上げを誘導して人材を回す',eff:{wage:22,g:0.6,p:1.0,u:-0.8},desc:'消費者物価と企業コストは上がる'}]},
+
+  {id:'xenophobia',name:'移民政策への反発が高まる',once:true,w:5,dur:4,cond:function(S,P){return P.immig>=250;},
+   eff:[{g:-1.4,inv:-4,p:1.2},{g:-1.6,inv:-5,p:1.4},{g:-1.0,inv:-3},{g:-0.5}],
+   opts:[{label:'共生・言語・就労支援に投資',eff:{debtAdd:28,work:4,g:1.6,u:-1.0},desc:'摩擦は薄まるがコストがかかる'},
+         {label:'受入数を縮小する',eff:{work:-4,u:1.2,g:-1.2},desc:'社会は落ち着くが労働力が消える'}]},
+
+  {id:'assetbubble',name:'資産価格の過熱（緩和長期化）',once:true,w:5,dur:4,cond:function(S,P){return (P.qe>=2 || P.rate<=0);},
+   eff:[{p:2.2,g:1.4,inv:5},{p:2.6,g:1.0,inv:4},{p:-1.8,g:-2.2,inv:-8},{p:-1.0,g:-1.2}],
+   opts:[{label:'住宅ローン規制など金融規制を導入',eff:{p:-1.0,g:-0.8,inv:-2},desc:'弾けにくくなるが投資は鈍る'},
+         {label:'規制せず緩和を続ける',eff:{g:1.2,inv:4,d:1.6},desc:'当面は伸びるが後で大きく揺れる'}]},
+
+  {id:'bankstress',name:'金利上昇で地域金融が揺れる',once:true,w:4,dur:3,cond:function(S,P){return P.rate>=3.5;},
+   eff:[{inv:-6,g:-1.4},{inv:-8,g:-1.8,u:0.6},{inv:-4}],
+   opts:[{label:'公的保証で与信を支える',eff:{debtAdd:40,inv:7,g:1.4},desc:'貸出は戻るが見返り負債'},
+         {label:'整理・再編を促す',eff:{inv:-2,g:0.8,work:-1.5},desc:'効率は上がるが地方の資金が細る'}]},
+
+  {id:'regionalshrink',name:'地方の学校・医療が閉じる',once:true,w:5,dur:4,cond:function(S,P){return S.tfr<=1.02 && S.year>=8;},
+   eff:[{pop:-0.8,g:-1.0,work:-1.5},{pop:-1.0,g:-1.2,work:-1.8},{pop:-0.7,g:-0.8},{pop:-0.4}],
+   opts:[{label:'広域統合と集約投資で質を保つ',eff:{debtAdd:32,g:1.2,work:2,pop:0.4},desc:'拠点へ寄せるが地域は減る'},
+         {label:'現地の施設を維持',eff:{d:3.0,pop:0.8,work:1.5},desc:'住みやすさは保つが財政が持たない'}]},
+
+  {id:'supplyweak',name:'開放度が低く輸入品が不足',once:true,w:4,dur:3,cond:function(S,P){return P.openness<=42;},
+   eff:[{p:2.4,g:-1.6,inv:-3},{p:2.8,g:-1.8,inv:-4},{p:1.4}],
+   opts:[{label:'国内生産と備蓄を増やす',eff:{debtAdd:30,inv:5,g:1.2,work:2},desc:'供給は強くなるが時間と金がかかる'},
+         {label:'輸入先を多様化（協定を結ぶ）',eff:{g:1.4,inv:3,p:-1.0},desc:'コストは下がるが外部リスクは残る'}]},
+
+  {id:'tradefriction2',name:'開放のし過ぎで貿易摩擦',once:true,w:4,dur:3,cond:function(S,P){return P.openness>=90;},
+   eff:[{inv:-6,g:-1.4},{inv:-8,g:-1.8},{inv:-4}],
+   opts:[{label:'援助と外交で調整する',eff:{d:2.6,g:1.0,inv:3},desc:'摩擦は和らぐが支出が増える'},
+         {label:'ルールを貫き報復に備える',eff:{g:-0.8,inv:-2,work:1.5},desc:'原則は保つが痛みが続く'}]},
+
+  {id:'deftrap',name:'賃金デフレの罠',once:true,w:4,dur:4,cond:function(S,P){return S.pi<=0.6 && S.year>=6;},
+   eff:[{g:-1.8,p:-1.4,wage:-10},{g:-2.0,p:-1.6,wage:-12},{g:-1.4,p:-1.0},{g:-0.7}],
+   opts:[{label:'賃上げ・給付で需要を創る',eff:{wage:26,d:2.6,g:1.8,p:1.2},desc:'回復には財源と合意が必要'},
+         {label:'コスト削減を促し構造調整',eff:{inv:5,g:1.0,work:-2.5,u:1.0},desc:'企業は強くなるが賃金は下がる'}]},
+
+  {id:'yencheaplife',name:'円安で生活必需品が高騰',once:true,w:5,dur:3,cond:function(S,P){return S.fx>=192;},
+   eff:[{p:3.2,g:-1.4},{p:3.6,g:-1.6},{p:2.0}],
+   opts:[{label:'食料・エネルギーに一時補助',eff:{debtAdd:28,p:-2.2,g:0.8,work:1},desc:'家計は助かるが円安は続く'},
+         {label:'補助なし、所得で受け止める',eff:{wage:14,g:0.6,p:0.6},desc:'賃金は上がるが物価に追いつかない場合もある'}]},
+
+  {id:'debtraid',name:'財政再建派の増税要求',once:true,w:6,dur:3,cond:function(S,P){return S._debtPct>=310;},
+   eff:[{p:1.6,g:-1.8,inv:-4},{p:1.8,g:-2.0,inv:-5},{p:1.0}],
+   opts:[{label:'消費・所得で増税する',eff:{p:1.4,g:-1.2,d:-1.0},desc:'市場は安心するが内需が沈む'},
+         {label:'支出を削減して対応',eff:{work:-2.5,g:-0.8,d:-1.4},desc:'税は上げないが現場が瘦せる'}]},
+
+  {id:'researchpull',name:'基礎研究の成果をめぐる引き抜き',once:true,w:3,dur:3,cond:function(S,P){return P.rd>=2.2;},
+   eff:[{inv:4,g:1.4},{inv:5,g:1.6},{inv:2}],
+   opts:[{label:'国家プロジェクトとして保持',eff:{debtAdd:22,g:1.6,inv:3},desc:'流出は止まるが負担は公的'},
+         {label:'国際共同研究に開放',eff:{g:1.0,inv:2,work:1.5},desc:'広がりはするが主導権は揺れる'}]},
+
+  {id:'careburden',name:'介護離職の波',once:true,w:4,dur:3,cond:function(S,P){return S.old/Math.max(1,S.working)>=0.72;},
+   eff:[{work:-3.2,g:-1.2},{work:-3.6,g:-1.4,u:0.6},{work:-2.0}],
+   opts:[{label:'介護休暇と公的介護を拡充',eff:{debtAdd:30,work:3.5,g:1.0,fert:0.05},desc:'現場は戻るが財政負担'},
+         {label:'家族支援でしのぐ',eff:{work:-1.5,fert:-0.05,pop:-0.3},desc:'公的負担は軽い人が疲れる'}]},
+
 ];
