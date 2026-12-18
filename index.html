@@ -132,6 +132,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <div id="overlay" hidden></div>
 <div id="evPop" hidden></div>
 
+<script src="events.js"></script>
 <script>
 /*CORE-START*/
 'use strict';
@@ -157,40 +158,8 @@ var POL = [
  var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,child:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
 function defaultPolicies(){ var p={}; POL.forEach(function(d){p[d.k]=d.def;}); return p; }
 
-var EVENTS = [
- {id:'quake',name:'大規模地震（マグニチュード7級）',dur:2,w:4,opts:[{t:'復興国債で即時復旧・需要下支え',eff:{d:0.5,inv:0.4,debtAdd:14}},{t:'財政規律を優先（自立支援）',eff:{g:-0.25}}],log:'広域で甚大な被害。復興需要が以降数年を支える',eff:[{g:-1.2,fx:-4,i:0.4},{g:0.9,inv:1.2,d:0.4}]},
- {id:'typhoon',name:'大型台風・大水害',dur:1,w:7,log:'インフラ・農業への打撃',eff:[{g:-0.4,i:0.2}]},
- {id:'pandemic',name:'新型感染症の世界的流行',dur:3,w:2,opts:[{t:'大規模経済対策',eff:{d:0.7,debtAdd:12}},{t:'出口戦略を重視（財政温存）',eff:{g:-0.25,u:0.4}}],log:'活動制限と世界需要の収縮',eff:[{g:-1.6,d:-0.8,fx:-3},{g:-0.3,d:-0.4},{g:0.5,d:0.3}]},
- {id:'energy',name:'エネルギー価格高騰',dur:2,w:4,opts:[{t:'価格補助金（物価転嫁を抑制）',eff:{d:0.5,i:-0.5,debtAdd:7}},{t:'補助なし（省エネ投資を誘導）',eff:{i:0.4,g:-0.25}}],log:'輸入エネルギー価格が急騰',eff:[{i:1.6,g:-0.4,fx:2},{i:0.7,g:-0.2}]},
- {id:'commodity',name:'資源価格急騰',dur:2,w:4,log:'金属・食料の輸入価格上昇',eff:[{i:1.0,g:-0.3},{i:0.5}]},
- {id:'semi',name:'半導体工場の大規模誘致',dur:4,w:3,opts:[{t:'補助金で誘致を加速',eff:{inv:1.0,p:0.15,debtAdd:6}},{t:'財政温存（補助なし）',eff:{inv:-0.9,g:0.15}}],log:'国内生産拠点への大型投資',eff:[{inv:1.8,g:0.3},{inv:1.0,g:0.2},{inv:0.8,g:0.2},{inv:0.5,p:0.1}]},
- {id:'tourism',name:'訪日観光ブーム',dur:3,w:4,opts:[{t:'受け入れ整備へ投資',eff:{d:0.4,g:0.15,debtAdd:2}},{t:'オーバーツーリズム規制',eff:{i:-0.3,g:-0.1}}],log:'インバウンド需要が地方経済を牽引',eff:[{g:0.5,i:0.2,d:0.3},{g:0.4,d:0.2},{g:0.2}]},
- {id:'cyber',name:'金融システムへのサイバー攻撃',dur:1,w:2,log:'決済障害と信用収縮',eff:[{g:-0.4,fx:-2,i:0.1}]},
- {id:'crash',name:'株価急落',dur:2,w:3,opts:[{t:'市場支援（公的資金で下支え）',eff:{d:0.7,i:0.2,debtAdd:5}},{t:'是正を見守る',eff:{g:-0.35}}],log:'資産毀損による消費心理の悪化',eff:[{d:-0.8,g:-0.4},{d:-0.3}]},
- {id:'usrec',name:'米国景気後退',dur:3,w:4,log:'対米輸出と世界市場への波及',eff:[{d:-0.6,fx:-4,i:-0.3},{d:-0.5,fx:-3},{d:-0.2}]},
- {id:'gfc',name:'世界金融危機',dur:3,w:1.5,opts:[{t:'世界規模で景気対策',eff:{d:1.0,g:0.3,i:0.4,u:-0.6,debtAdd:18}},{t:'セーフティネットのみ（限定支援）',eff:{u:-0.3,debtAdd:4}}],log:'世界的信用収縮・貿易崩壊',eff:[{g:-1.2,d:-0.8,fx:-8,i:-0.8,u:0.8},{g:-0.6,d:-0.4,i:-0.4,u:0.4},{g:-0.2,d:-0.2}]},
- {id:'ai',name:'AI生産性革命',dur:5,w:3,opts:[{t:'リスキリング支援と分配',eff:{wage:0.5,d:0.2,debtAdd:3}},{t:'市場に委ねる（効率優先）',eff:{g:0.25,wage:-0.6}}],log:'業務自動化が供給力を底上げ',eff:[{p:0.35,inv:0.7},{p:0.3,inv:0.5},{p:0.3},{p:0.2},{p:0.15}]},
- {id:'china',name:'中国経済の減速',dur:4,w:4,log:'対中貿易・観光の縮小',eff:[{d:-0.5,g:-0.2},{d:-0.4},{d:-0.3},{d:-0.2}]},
- {id:'yenspiral',name:'円安進行スパイラル',dur:3,w:3,cond:function(S){return S.fx>172;},log:'輸入物価が上昇し円安が自己強化',eff:[{fx:5,i:0.8},{fx:4,i:0.7},{fx:2,i:0.4}]},
- {id:'jgbcrisis',name:'JGB（国債）信用不安',dur:3,w:2,cond:function(S){return S._debtPct>280;},log:'財政不信で長期金利急騰・円売り',eff:[{i:1.5,fx:12,inv:-1.5,g:-0.8},{i:1.2,fx:8,inv:-1.0,g:-0.5},{i:0.6,fx:4,inv:-0.4}]},
- {id:'aging',name:'高齢化衝撃（後期高齢者急増）',dur:5,w:3,log:'医療・介護費と労働力不足が顕在化',eff:[{pop:-0.05,work:-3,i:0.3,d:-0.2},{pop:-0.05,work:-2,d:-0.2},{pop:-0.04,work:-2},{pop:-0.04},{pop:-0.03}]},
- {id:'immiboom',name:'社会の受入機運高まり',dur:4,w:2,cond:function(S,P){return P.immig>=150;},log:'移民受入が定着し労働力に',eff:[{u:-0.25,pop:0.1},{u:-0.2,pop:0.08},{u:-0.15},{u:-0.1}]},
- {id:'wagesurge',name:'賃上げ機運の高まり',dur:3,w:3,cond:function(S){return S.u<3.2;},log:'春季交渉で大幅賃上げ',eff:[{wage:1.2,i:0.3,d:0.2},{wage:0.9,i:0.2},{wage:0.4}]},
- {id:'green',name:'グリーンエネルギー移行',dur:5,w:2.5,log:'再生可能・送電網への大型投資',eff:[{inv:1.0,g:0.2,i:0.2},{inv:0.8,g:0.2},{inv:0.6,g:0.15},{inv:0.4,g:0.1},{g:0.1}]},
- {id:'tariff',name:'米国高関税政策',dur:3,w:3,log:'対米輸出に直接的打撃',eff:[{d:-0.6,fx:3,g:-0.2},{d:-0.4,fx:2},{d:-0.2}]},
- {id:'route',name:'海上輸路の混乱',dur:2,w:3,log:'海運コスト・保険料高騰と調達遅延',eff:[{i:0.8,g:-0.3},{i:0.4,g:-0.15}]},
- {id:'rearm',name:'周辺緊張による軍備拡大圧力',dur:4,w:2,log:'防衛費前倒し要求',eff:[{d:0.2,fx:-1},{d:0.2},{d:0.15,inv:0.2},{d:0.1}]},
- {id:'breakthrough',name:'基礎研究のブレークスルー',dur:3,w:2,log:'画期的成果が新産業を生む',eff:[{p:0.3,inv:0.3},{p:0.25},{p:0.15}]},
- {id:'mideast',name:'中東情勢の緊迫',dur:2,w:3,log:'原油供給リスク',eff:[{i:1.0,fx:2,g:-0.2},{i:0.5}]},
- {id:'heatwave',name:'異常気象・食料価格高騰',dur:2,w:5,log:'農産物不作と食品値上がり',eff:[{i:0.5,g:-0.15},{i:0.3}]},
- {id:'fintech',name:'フィンテック革新',dur:3,w:2,log:'決済・金融コストの低下',eff:[{p:0.15,inv:0.3},{p:0.12},{p:0.08}]},
- {id:'boomer',name:'団塊世代の後期高齢化',dur:4,w:2.5,log:'社会保障費の圧力がピークに',eff:[{pop:-0.04,work:-2.5,d:-0.15,i:0.2},{pop:-0.04,work:-2,d:-0.1},{pop:-0.03,work:-1.5},{pop:-0.03}]},
- {id:'birthspike',name:'出生率の改善傾向',dur:4,w:2,cond:function(S,P){return P.child>=115 || P.benefit>=125;},log:'子育て支援が実を結び出生率が上がり始めた',eff:[{fert:0.8,pop:0.02},{fert:0.6,pop:0.02},{fert:0.4},{fert:0.2}]},
- {id:'deflare',name:'デフレ再燃リスク',dur:3,w:2,cond:function(S){return S.pi<1.2;},log:'名目賃金・需要の連鎖低下',eff:[{d:-0.5,i:-1.0,g:-0.4},{d:-0.4,i:-0.7},{d:-0.2,i:-0.3}]},
- {id:'rateus',name:'米金利急上昇',dur:2,w:3,log:'日米金利差拡大で円売り',eff:[{fx:6,usRate:0.5},{fx:4,usRate:0.3}]},
- {id:'yenrev',name:'円高方向の大幅調整',dur:2,w:2,cond:function(S){return S.fx>175;},log:'行き過ぎた円安の是正',eff:[{fx:-8,i:-0.4},{fx:-4}]},
- {id:'watch',name:'財政への信用監視（格付け）',dur:2,w:2.5,cond:function(S){return S._debtPct>260;},log:'財政持続性への疑念が市場に',eff:[{fx:3,i:0.3,inv:-0.4},{fx:2,inv:-0.3}]}
-];
+// イベント定義は events.js に分離してある（編集はそちらで行う）
+var EVENTS = window.JPE_EVENTS || [];
 
 function rngFactory(seed){
   var a = seed>>>0;
@@ -234,7 +203,7 @@ function initState(){
     u:2.5, pi:2.5, incPC:2633200, dpcPC:dpc,
     dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied,
     govSpend:benefits+goods+1608*0.006,
-    debtPeak:1608/699*100, active:[], dec:{}, q:POL.map(function(d){return d.def;}), fric:0, ca:5, jgb:0,
+    debtPeak:1608/699*100, active:[], dec:{}, everFired:{}, q:POL.map(function(d){return d.def;}), fric:0, ca:5, jgb:0,
     hist:[encodeHistRow({realGdp:699, cpi:100, fx:162, debtPct:1608/699*100, u:2.5, dpcPC:dpc, pi:2.5, debt:1608, avgDebtRate:0.006, govSpend:benefits+goods+1608*0.006, incPC:2633200, pop:12380, eduStock:100, rdStock:100, K:100, dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied, fric:0, ca:5, jgb:0, working:7400, old:3540, young:1440, tfr:1.15, births:72, labor:labor})]
   };
 }
@@ -266,6 +235,7 @@ function stepGame(S, P, seedIn){
   var started = [];
   EVENTS.forEach(function(ev){
     for (var i=0;i<actives.length;i++) if (actives[i].id===ev.id) return;
+    if (ev.once && S.everFired && S.everFired[ev.id]) return; // 出来事ベースのイベントは1プレイで1回だけ
     if (ev.cond && !ev.cond(Sc,P)) return;
     var wv = ev.w;
     if (ev.id==='jgbcrisis'){ wv = clamp(2 + (Sc._debtPct-280)*0.02, 0, 55) * (1 - 0.13*Math.min(ScP.defense,1.6)); }
@@ -292,6 +262,8 @@ function stepGame(S, P, seedIn){
     else if (started.indexOf(ev) < 0){ logs.push('収束: ' + ev.name); }
   });
   var nextDec = {};
+  var everFired = {}; for (var ek in (S.everFired||{})) everFired[ek] = 1;
+  started.forEach(function(ev){ if (ev.once) everFired[ev.id] = 1; });
   nextActives.forEach(function(a){ if (S.dec && S.dec[a[0]]!=null) nextDec[a[0]] = S.dec[a[0]]; });
   started.forEach(function(ev){ logs.push('開始: ' + ev.name + '（' + ev.dur + '年続く）'); });
 
@@ -372,7 +344,7 @@ function stepGame(S, P, seedIn){
   var S2 = {year:t, realGdp:realGdp, cpi:cpi, fx:fx, pop:pop, debt:debt, avgDebtRate:avgDebtRate,
     eduStock:eduStock, rdStock:rdStock, K:K, u:u, pi:pi, incPC:incPC, dpcPC:dpcPC,
     dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare,
-    govSpend:govSpend,    debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb, dec:nextDec, q:POL.map(function(d){return P[d.k];}), fric:fric,
+    govSpend:govSpend,    debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb, dec:nextDec, everFired:everFired, q:POL.map(function(d){return P[d.k];}), fric:fric,
     working:working, old:old, young:young, tfr:tfr, births:births, labor:L};
   return {S:S2, logs:logs, rngState:rng.getState()};
 }
@@ -401,10 +373,10 @@ function packSave(S,P,rngState){
   var s = SKEYS.map(function(k,i){ return Math.round((typeof S[k]==='number'?S[k]:0)*SCALES[i]); });
   var dkeys = Object.keys(S.dec||{});
   var d = dkeys.map(function(k){ return [k, S.dec[k]]; });
-  return {v:4, y:S.year, r:rngState, p:p, s:s, h:S.hist, e:S.active, d:d};
+  return {v:5, y:S.year, r:rngState, p:p, s:s, h:S.hist, e:S.active, d:d, f:Object.keys(S.everFired||{})};
 }
 function unpackSave(o){
-  if (!o || (o.v!==3 && o.v!==4) || !Array.isArray(o.p) || !Array.isArray(o.s)) return null;
+  if (!o || (o.v!==3 && o.v!==4 && o.v!==5) || !Array.isArray(o.p) || !Array.isArray(o.s)) return null;
   if (o.p.length!==POL.length && o.p.length!==14 && o.p.length!==15) return null;
   if (o.s.length!==SKEYS.length && o.s.length!==22 && o.s.length!==21 && o.s.length!==20 && o.s.length!==19) return null;
   var P = {};
@@ -413,6 +385,7 @@ function unpackSave(o){
   if (!S.hist.length) S.hist = [INIT0.hist[0].slice()];
   if (typeof o.y==='number' && isFinite(o.y)) S.year = Math.min(YEARS, Math.max(0, Math.floor(o.y)));
   SKEYS.forEach(function(k,i){ var raw = (i < o.s.length) ? o.s[i] : NaN; S[k] = (typeof raw==='number' && isFinite(raw)) ? raw/SCALES[i] : (k in INIT0 ? INIT0[k] : 0); });
+  S.everFired = {}; (Array.isArray(o.f)?o.f:[]).forEach(function(id){ if (typeof id==='string') S.everFired[id] = 1; });
   (o.d||[]).forEach(function(pair){ if (pair && pair.length===2) S.dec[pair[0]] = pair[1]; });
   S.q = POL.map(function(d){ return P[d.k]; });
   return {S:S, P:P, rngState:o.r>>>0};
