@@ -22,15 +22,14 @@ button:disabled{opacity:.4; cursor:default;}
 main{max-width:960px; margin:0 auto; padding:12px;}
 section{margin-bottom:14px;}
 h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
-.kpis{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-.kpi{background:var(--card); border-radius:10px; padding:10px; border:1px solid #24303f;}
-.kpi .lab{font-size:12px; color:var(--sub);}
-.kpi .val{font-size:19px; font-weight:700; margin:2px 0;}
-.kpi .dl{font-size:12px;}
-.kpi canvas{width:100%; height:42px; display:block; margin-top:4px;}
-.mini{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px;}
-.mini .kpi{padding:8px;}
-.mini .val{font-size:14px;}
+.dash{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.dcard{background:var(--card); border-radius:10px; padding:8px 9px; border:1px solid #24303f;}
+.dcard canvas{width:100%; height:38px; display:block; margin-top:5px;}
+.dline{display:flex; align-items:baseline; gap:4px; font-size:11px; margin-top:1px;}
+.dline .dot{width:7px; height:7px; border-radius:50%; flex:none; align-self:center;}
+.dline .dlab{color:var(--sub);}
+.dline .dval{font-size:12.5px; font-weight:800;}
+.dline .dunit{font-size:9.5px; color:var(--sub); font-weight:400;}
 #log{list-style:none;}
 #log li{background:var(--card2); border-left:3px solid #33445a; border-radius:6px; padding:7px 10px; margin-bottom:6px; font-size:13.5px;}
 #log li.ev{border-left-color:var(--warn);}
@@ -69,15 +68,13 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #overlay .note{color:var(--sub); font-size:13px; margin:8px 0;}
 #overlay .res{font-size:13px; margin:4px 0;}
 @media (min-width:860px){
-  .kpis{grid-template-columns:repeat(4,1fr);}
+  .dash{grid-template-columns:repeat(4,1fr);}
   main{display:grid; grid-template-columns:1.15fr .85fr; gap:14px; align-items:start;}
   .rightcol{display:block;}
 }
 @media (max-width:400px){
-  .kpis{grid-template-columns:1fr;}
-  .mini{grid-template-columns:1fr 1fr;}
+  .dash{grid-template-columns:1fr;}
   html,body{font-size:14px;}
-  .kpi .val{font-size:18px;}
 }
 .tabs{display:flex; gap:8px; margin-bottom:10px;}
 .tabbtn{flex:1; background:#1b2531; color:var(--sub); border:1px solid #2a3646; border-radius:8px; padding:9px 8px; font-size:13.5px; font-weight:700; cursor:pointer;}
@@ -112,8 +109,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
   <div class="rightcol">
     <section>
       <h2>ダッシュボード</h2>
-      <div class="kpis" id="kpiCards"></div>
-      <div class="mini" id="kpiMini"></div>
+      <div class="dash" id="dashCharts"></div>
     </section>
     <section>
       <h2>アクティブなイベント</h2>
@@ -437,84 +433,36 @@ function loadGame(){
 }
 
 var INIT_REAL = window.__JPE.INIT0.dpcPC / window.__JPE.INIT0.cpi;function realIdxRow(h){ return (h[5]*10000) / (h[1]/10) / INIT_REAL * 100; }
-var cards = [
-  {lab:'実質所得指数(2026=100)', series:function(){return S.hist.map(realIdxRow);}, color:'#63d68c'},
-  {lab:'物価水準 CPI(2026=100)', series:function(){return S.hist.map(function(r){return r[1]/10;});}, color:'#4db6ff'},
-  {lab:'円相場(円/ドル)', series:function(){return S.hist.map(function(r){return r[2]/10;});}, color:'#ffb454'},
-  {lab:'政府債務(GDP比%)', series:function(){return S.hist.map(function(r){return r[3]/10;});}, color:'#ff6b6b'}
-];
 function fmt(n,d){ return Number(n).toFixed(d); }
-function curVal(idx){
-  if (idx===0) return realIdxRow(S.hist[S.hist.length-1]);
-  if (idx===1) return S.cpi;
-  if (idx===2) return S.fx;
-  if (idx===3) return S.debt/(S.realGdp*S.cpi/100)*100;
-}
-function prevVal(idx){
-  if (S.year===0) return curVal(idx);
-  var h = S.hist[S.hist.length-2];
-  if (idx===0) return realIdxRow(h);
-  if (idx===1) return h[1]/10;
-  if (idx===2) return h[2]/10;
-  if (idx===3) return h[3]/10;
-}
-function buildKpis(){
-  var el = document.getElementById('kpiCards'); el.innerHTML='';
-  cards.forEach(function(c,i){
-    var d = document.createElement('div'); d.className='kpi';
-    d.innerHTML = '<div class="lab">'+c.lab+'</div><div class="val" id="kv'+i+'"></div><div class="dl" id="kd'+i+'"></div><canvas id="kc'+i+'"></canvas>';
+// ダッシュボード: 主要指標の4複合グラフ（状態グラフタブと同じ定義）をコンパクトに常時表示
+function buildDash(){
+  var el = document.getElementById('dashCharts'); el.innerHTML='';
+  STGROUPS[0].cards.forEach(function(cd,ci){
+    var d = document.createElement('div'); d.className='dcard';
+    var html = '';
+    cd.subs.forEach(function(sb,si){
+      html += '<div class="dline"><span class="dot" style="background:'+cd.colors[si]+'"></span>'
+           + '<span class="dlab">'+sb.lab+'</span><b class="dval" id="dsv'+ci+'_'+si+'">—</b>'
+           + '<span class="dunit">'+sb.unit+'</span></div>';
+    });
+    d.innerHTML = html + '<canvas id="dsc'+ci+'"></canvas>';
     el.appendChild(d);
   });
-  var mini = document.getElementById('kpiMini'); mini.innerHTML='';
-  ['実質GDP','人口','失業率','政策金利','名目GDP','1人当たり名目所得','政府支出/年','長期金利（差換）'].forEach(function(lab,i){
-    var d = document.createElement('div'); d.className='kpi';
-    d.innerHTML = '<div class="lab">'+lab+'</div><div class="val" id="mv'+i+'"></div>';
-    mini.appendChild(d);
-  });
 }
-function drawSpark(i, arr, color, base){
-  var cv = document.getElementById('kc'+i);
-  if (!cv) return;
-  var dpr = window.devicePixelRatio||1;
-  var w = cv.clientWidth||260, h = cv.clientHeight||42;
-  cv.width = w*dpr; cv.height = h*dpr;
-  var c = cv.getContext('2d'); c.scale(dpr,dpr); c.clearRect(0,0,w,h);
-  if (arr.length<2) return;
-  var vals = arr.slice(); if (base!=null) vals.push(base);
-  var mn = Math.min.apply(null,vals), mx = Math.max.apply(null,vals);
-  if (mx-mn < 1e-9){ mx = mn+1; }
-  if (base!=null){
-    var yb = h-4-(base-mn)/(mx-mn)*(h-8);
-    c.strokeStyle='rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(2,yb); c.lineTo(w-2,yb); c.stroke();
-  }
-  c.strokeStyle=color; c.lineWidth=2; c.beginPath();
-  vals.forEach(function(v,idx){
-    var x = 2 + idx/(vals.length-1)*(w-4);
-    var y = h-4 - (v-mn)/(mx-mn)*(h-8);
-    if (idx===0) c.moveTo(x,y); else c.lineTo(x,y);
+function renderDash(){
+  STGROUPS[0].cards.forEach(function(cd,ci){
+    var seriesList = [];
+    cd.subs.forEach(function(sb,si){
+      var series = S.hist.map(function(r){ return (r.length>sb.c && typeof r[sb.c]==='number') ? r[sb.c]/sb.div : null; });
+      seriesList.push(series);
+      var defined = series.filter(function(v){ return v!=null; });
+      var cur = defined.length ? defined[defined.length-1] : null;
+      var el = document.getElementById('dsv'+ci+'_'+si);
+      if (el) el.textContent = (cur!=null) ? fmt(cur, sb.dec) : '—';
+    });
+    var cv = document.getElementById('dsc'+ci);
+    if (cv) drawLinesCv(cv, seriesList, cd.colors);
   });
-  c.stroke();
-}
-function renderKpis(){
-  cards.forEach(function(c,i){
-    var v = curVal(i), pv = prevVal(i);
-    var unit = [ ' ', '', ' 円', ' %' ][i];
-    document.getElementById('kv'+i).textContent = fmt(v, i===0?0:(i===1?1:(i===2?1:1))) + unit;
-    var dlt = v - pv;
-    var arrow = dlt>0.05?'▲':(dlt<-0.05?'▼':'—');
-    document.getElementById('kd'+i).textContent = '前年比 ' + arrow + ' ' + fmt(Math.abs(dlt),2);
-    drawSpark(i, c.series(), c.color, i===0?100:null);
-  });
-  var nominal = S.realGdp*S.cpi/100;
-  document.getElementById('mv0').textContent = fmt(S.realGdp,1) + '兆円';
-  document.getElementById('mv1').textContent = (S.pop/10000).toFixed(3) + '億人';
-  document.getElementById('mv2').textContent = fmt(S.u,1) + '%';
-  document.getElementById('mv3').textContent = fmt(P.rate,2) + '%';
-  document.getElementById('mv4').textContent = fmt(nominal,1) + '兆円';
-  document.getElementById('mv5').textContent = fmt(S.dpcPC/10000,1) + '万円';
-  document.getElementById('mv6').textContent = fmt(S.govSpend!=null?S.govSpend:0,1) + '兆円';
-  var jgbEl = document.getElementById('mv7');
-  if (jgbEl){ jgbEl.textContent = fmt(S.jgb!=null?S.jgb:(P.rate+0.9),2) + '%'; jgbEl.style.color = (S.jgb>4?'#ff6b6b':(S.jgb>3?'var(--warn)':'')); }
 }
 function renderPolicies(){
   var el = document.getElementById('policies'); el.innerHTML='';
@@ -707,7 +655,7 @@ function switchPolicyTab(showStat){
 document.getElementById('tabBtnPol').addEventListener('click', function(){ switchPolicyTab(false); });
 document.getElementById('tabBtnStat').addEventListener('click', function(){ switchPolicyTab(true); });
 
-function renderAll(){ renderHeader(); renderKpis(); renderLog(); renderStateTab(); }
+function renderAll(){ renderHeader(); renderDash(); renderLog(); renderStateTab(); }
 
 // ===== 時間進行 =====
 var SNAPKEY = LSKEY + '_snaps'; try { localStorage.removeItem(SNAPKEY); } catch(e){} // 巻き戻し廃止による後始末
@@ -829,7 +777,7 @@ document.getElementById('btnHelp').addEventListener('click', function(){
 });
 
 if (!loadGame()) freshGame();
-buildKpis(); buildStateTab(); renderPolicies(); renderAll();
+buildDash(); buildStateTab(); renderPolicies(); renderAll();
 if (finished) showResult();
 playing = false; speed = 1; lastFrac = 0; updatePlayUI();
 </script>
