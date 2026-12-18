@@ -22,14 +22,16 @@ button:disabled{opacity:.4; cursor:default;}
 main{max-width:960px; margin:0 auto; padding:12px;}
 section{margin-bottom:14px;}
 h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
-.dash{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-.dcard{background:var(--card); border-radius:10px; padding:8px 9px; border:1px solid #24303f;}
+.dash{display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; padding-bottom:4px;}
+.dcard{flex:0 0 168px; background:var(--card); border-radius:10px; padding:8px 9px; border:1px solid #24303f; scroll-snap-align:start;}
 .dcard canvas{width:100%; height:38px; display:block; margin-top:5px;}
 .dline{display:flex; align-items:baseline; gap:4px; font-size:11px; margin-top:1px;}
 .dline .dot{width:7px; height:7px; border-radius:50%; flex:none; align-self:center;}
 .dline .dlab{color:var(--sub);}
 .dline .dval{font-size:12.5px; font-weight:800;}
 .dline .dunit{font-size:9.5px; color:var(--sub); font-weight:400;}
+.dline .dl{font-size:10px; color:var(--sub); margin-left:auto;}
+.dgrp{font-size:10.5px; color:var(--warn); font-weight:700; margin-bottom:2px;}
 #log{list-style:none;}
 #log li{background:var(--card2); border-left:3px solid #33445a; border-radius:6px; padding:7px 10px; margin-bottom:6px; font-size:13.5px;}
 #log li.ev{border-left-color:var(--warn);}
@@ -68,31 +70,13 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #overlay .note{color:var(--sub); font-size:13px; margin:8px 0;}
 #overlay .res{font-size:13px; margin:4px 0;}
 @media (min-width:860px){
-  .dash{grid-template-columns:repeat(4,1fr);}
   main{display:grid; grid-template-columns:1.15fr .85fr; gap:14px; align-items:start;}
   .rightcol{display:block;}
 }
 @media (max-width:400px){
-  .dash{grid-template-columns:1fr;}
   html,body{font-size:14px;}
 }
-.tabs{display:flex; gap:8px; margin-bottom:10px;}
-.tabbtn{flex:1; background:#1b2531; color:var(--sub); border:1px solid #2a3646; border-radius:8px; padding:9px 8px; font-size:13.5px; font-weight:700; cursor:pointer;}
-.tabbtn.active{background:#22374e; color:#eaf2fb; border-color:var(--ac);}
-.statnote{font-size:11.5px; color:var(--sub); margin:2px 0 10px; line-height:1.5;}
-.statgrp{margin-bottom:12px;}
-.statgrp>summary{padding:9px 12px; font-weight:700; font-size:13.5px; cursor:pointer; background:#1b2531; border:1px solid #2a3646; border-radius:8px; min-height:44px; box-sizing:border-box; display:flex; align-items:center;}
-.statgrp[open]>summary{border-radius:8px 8px 0 0; border-bottom:none;}
-.statGrid{display:grid; grid-template-columns:repeat(2,1fr); gap:9px; padding:9px; background:#10161f; border:1px solid #2a3646; border-radius:0 0 8px 8px;}
-@media(min-width:900px){.statGrid{grid-template-columns:repeat(3,1fr);}}
-.scard{background:#141c26; border:1px solid #222d3a; border-radius:10px; padding:9px 10px;}
-.sline{display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; font-size:12px; margin-top:2px;}
-.sline .dot{width:9px; height:9px; border-radius:50%; flex:none; align-self:center;}
-.sline .slab{color:#cfe0f0;}
-.sline .sval{font-size:14.5px; font-weight:800;}
-.sline .unit{font-size:10.5px; color:var(--sub); font-weight:400; margin-left:2px;}
-.sline .sdl{font-size:11px; color:var(--sub);}
-.scard canvas{width:100%; height:52px; display:block; margin-top:6px;}
+.hint{font-size:11.5px; color:var(--sub);}
 </style>
 </head>
 <body>
@@ -104,7 +88,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <main>
   <div class="rightcol">
     <section>
-      <h2>ダッシュボード</h2>
+      <h2>ダッシュボード<span class="hint" style="font-weight:400"> ｜ 横にスワイプでその他データ</span></h2>
       <div class="dash" id="dashCharts"></div>
     </section>
     <section>
@@ -114,15 +98,8 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
   </div>
   <div>
     <section>
-      <div class="tabs"><button class="tabbtn active" id="tabBtnPol">政策設定</button><button class="tabbtn" id="tabBtnStat">その他データ</button></div>
-      <div id="polTab">
-        <h2>政策（変更しなければ翌年へ引き継ぎ）</h2>
-        <div id="policies"></div>
-      </div>
-      <div id="statTab" hidden>
-        <div class="statnote">ダッシュボードの主要指標以外の内部データ。複合グラフの各線は独立に最小→最大を揃えて表示（色=各行の点と対応）。前年比は前年からの変化。</div>
-        <div id="statGrid"></div>
-      </div>
+      <h2>政策（変更しなければ翌年へ引き継ぎ）</h2>
+      <div id="policies"></div>
     </section>
     <section id="savebox">
       <details>
@@ -439,28 +416,39 @@ var DASHCARDS = [
 ];
 function buildDash(){
   var el = document.getElementById('dashCharts'); el.innerHTML='';
-  DASHCARDS.forEach(function(cd,ci){
+  var cards = [];
+  DASHCARDS.forEach(function(cd){ cards.push({cd:cd, grp:null}); });
+  STGROUPS.forEach(function(g){ g.cards.forEach(function(cd){ cards.push({cd:cd, grp:g.name}); }); });
+  cards.forEach(function(item,ci){
+    var cd = item.cd;
     var d = document.createElement('div'); d.className='dcard';
-    var html = '';
+    var html = item.grp ? '<div class="dgrp">'+item.grp+'（その他データ）</div>' : '';
     cd.subs.forEach(function(sb,si){
       html += '<div class="dline"><span class="dot" style="background:'+cd.colors[si]+'"></span>'
            + '<span class="dlab">'+sb.lab+'</span><b class="dval" id="dsv'+ci+'_'+si+'">—</b>'
-           + '<span class="dunit">'+sb.unit+'</span></div>';
+           + '<span class="dunit">'+sb.unit+'</span><span class="dl" id="ddl'+ci+'_'+si+'"></span></div>';
     });
     d.innerHTML = html + '<canvas id="dsc'+ci+'"></canvas>';
     el.appendChild(d);
   });
+  window.__DASH_CARDS = cards;
 }
 function renderDash(){
-  DASHCARDS.forEach(function(cd,ci){
-    var seriesList = [];
+  (window.__DASH_CARDS||[]).forEach(function(item,ci){
+    var cd = item.cd, seriesList = [];
     cd.subs.forEach(function(sb,si){
       var series = S.hist.map(function(r){ return (r.length>sb.c && typeof r[sb.c]==='number') ? r[sb.c]/sb.div : null; });
       seriesList.push(series);
       var defined = series.filter(function(v){ return v!=null; });
       var cur = defined.length ? defined[defined.length-1] : null;
+      var prev = defined.length>1 ? defined[defined.length-2] : null;
       var el = document.getElementById('dsv'+ci+'_'+si);
       if (el) el.textContent = (cur!=null) ? fmt(cur, sb.dec) : '—';
+      var dl = document.getElementById('ddl'+ci+'_'+si);
+      if (dl){
+        if (cur==null || prev==null) dl.textContent='';
+        else { var d=cur-prev; dl.textContent = (d>1e-9?'▲'+fmt(d,sb.dec):(d<-1e-9?'▼'+fmt(-d,sb.dec):'±0')); }
+      }
     });
     var cv = document.getElementById('dsc'+ci);
     if (cv) drawLinesCv(cv, seriesList, cd.colors);
@@ -564,36 +552,15 @@ function renderHeader(){
   updateSeekUI();
 }
 var STGROUPS = [
- {name:'財政・税', open:true, cards:[
+ {name:'財政・税', cards:[
   {subs:[{c:15, lab:'実効所得税率', unit:'%', div:10, dec:1},{c:16, lab:'実効消費税率', unit:'%', div:10, dec:1}], colors:['#ffcc80','#ffab91']},
   {subs:[{c:8, lab:'国債 新規金利', unit:'%', div:100, dec:2},{c:21, lab:'JGB危機圧力', unit:'', div:10, dec:0},{c:18, lab:'政府支出/GDP', unit:'%', div:10, dec:1}], colors:['#e07bff','#ff8a80','#90caf9']},
-  {subs:[{c:20, lab:'経常収支(概算)', unit:'%GDP', div:10, dec:1},{c:19, lab:'改革フリクション', unit:'', div:100, dec:2}], colors:['#ce93d8','#ef9a9a']}
+  {subs:[{c:20, lab:'経常収支', unit:'%GDP', div:10, dec:1},{c:19, lab:'フリクション', unit:'', div:100, dec:2}], colors:['#ce93d8','#ef9a9a']}
  ]},
- {name:'構造・社会', open:false, cards:[
+ {name:'構造・社会', cards:[
   {subs:[{c:12, lab:'教育ストック', unit:'', div:10, dec:0},{c:13, lab:'R&Dストック', unit:'', div:10, dec:0},{c:14, lab:'資本ストック', unit:'', div:10, dec:0}], colors:['#8ac6ff','#b39ddb','#a5d6a7']}
  ]}
 ];
-function buildStateTab(){
-  var el = document.getElementById('statGrid'); el.innerHTML='';
-  STGROUPS.forEach(function(g,gi){
-    var sec = document.createElement('details'); sec.className='statgrp'; sec.open = !!g.open;
-    var nSeries = g.cards.reduce(function(a,cd){ return a+cd.subs.length; },0);
-    var html = '<summary>'+g.name+'（'+nSeries+'系列）</summary><div class="statGrid">';
-    g.cards.forEach(function(cd,ci){
-      html += '<div class="scard">';
-      cd.subs.forEach(function(sb,si){
-        html += '<div class="sline"><span class="dot" style="background:'+cd.colors[si]+'"></span>'
-             + '<span class="slab">'+sb.lab+'</span><b class="sval" id="stv'+gi+'_'+ci+'_'+si+'">—</b>'
-             + '<span class="sdl" id="std'+gi+'_'+ci+'_'+si+'"></span></div>';
-      });
-      html += '<canvas id="stc'+gi+'_'+ci+'"></canvas></div>';
-    });
-    html += '</div>';
-    sec.innerHTML = html;
-    sec.addEventListener('toggle', function(){ if (sec.open) renderStateTab(); });
-    el.appendChild(sec);
-  });
-}
 function drawLinesCv(cv, seriesList, colors){
   var dpr = window.devicePixelRatio||1;
   var w = cv.clientWidth||160, h = cv.clientHeight||52;
@@ -613,45 +580,7 @@ function drawLinesCv(cv, seriesList, colors){
     c.stroke();
   });
 }
-function renderStateTab(){
-  var panel = document.getElementById('statTab');
-  if (panel.hidden) return;
-  STGROUPS.forEach(function(g,gi){
-    g.cards.forEach(function(cd,ci){
-      var seriesList = [];
-      cd.subs.forEach(function(sb,si){
-        var series = S.hist.map(function(r){ return (r.length>sb.c && typeof r[sb.c]==='number') ? r[sb.c]/sb.div : null; });
-        seriesList.push(series);
-        var defined = series.filter(function(v){ return v!=null; });
-        var cur = defined.length ? defined[defined.length-1] : null;
-        var prev = defined.length>1 ? defined[defined.length-2] : null;
-        var valEl = document.getElementById('stv'+gi+'_'+ci+'_'+si), dlEl = document.getElementById('std'+gi+'_'+ci+'_'+si);
-        if (cur==null){ valEl.textContent='—'; dlEl.textContent='データなし'; }
-        else {
-          valEl.innerHTML = fmt(cur,sb.dec) + (sb.unit?'<span class="unit">'+sb.unit+'</span>':'');
-          if (prev==null){ dlEl.textContent=''; }
-          else {
-            var d = cur - prev;
-            var arrow = d>1e-9?'▲':(d<-1e-9?'▼':'—');
-            dlEl.textContent = arrow + fmt(Math.abs(d),sb.dec);
-          }
-        }
-      });
-      drawLinesCv(document.getElementById('stc'+gi+'_'+ci), seriesList, cd.colors);
-    });
-  });
-}
-function switchPolicyTab(showStat){
-  document.getElementById('polTab').hidden = showStat;
-  document.getElementById('statTab').hidden = !showStat;
-  document.getElementById('tabBtnPol').classList.toggle('active', !showStat);
-  document.getElementById('tabBtnStat').classList.toggle('active', showStat);
-  if (showStat) renderStateTab();
-}
-document.getElementById('tabBtnPol').addEventListener('click', function(){ switchPolicyTab(false); });
-document.getElementById('tabBtnStat').addEventListener('click', function(){ switchPolicyTab(true); });
-
-function renderAll(){ renderHeader(); renderDash(); renderLog(); renderStateTab(); }
+function renderAll(){ renderHeader(); renderDash(); renderLog(); }
 
 // ===== 時間進行 =====
 var SNAPKEY = LSKEY + '_snaps'; try { localStorage.removeItem(SNAPKEY); } catch(e){} // 巻き戻し廃止による後始末
@@ -773,7 +702,7 @@ document.getElementById('btnHelp').addEventListener('click', function(){
 });
 
 if (!loadGame()) freshGame();
-buildDash(); buildStateTab(); renderPolicies(); renderAll();
+buildDash(); renderPolicies(); renderAll();
 if (finished) showResult();
 playing = false; speed = 1; lastFrac = 0; updatePlayUI();
 </script>
