@@ -110,7 +110,7 @@ window.JPE_EVENTS = [
    opts:[{label:'低所得層の保険料を減免',eff:{d:2.2,work:2.5,g:0.8},desc:'労働参加は戻るが財源が必要'},
          {label:'給付を切り下げて負担据え置き',eff:{pop:-0.6,fert:-0.06,g:-0.5},desc:'財政は楽になるが生活が苦しくなる'}]},
 
-  {id:'laborscarcity',name:'人手不足の慢性化',once:true,w:5,dur:4,cond:function(S,P){return S.u>=5.0;},
+  {id:'laborscarcity',name:'人手不足の慢性化',once:true,w:5,dur:4,cond:function(S,P){return (P.immig<=25 && P.benefit>=120) || (S.u>=4.2 && S.year>=6);},
    eff:[{g:-1.6,u:-0.4,work:1},{g:-1.8,u:-0.5,work:1},{g:-1.2},{g:-0.6}],
    opts:[{label:'自動化・省力化投資を補助',eff:{debtAdd:30,inv:8,g:2.0,work:2},desc:'生産性は上がるが資本が要る'},
          {label:'賃上げを誘導して人材を回す',eff:{wage:22,g:0.6,p:1.0,u:-0.8},desc:'消費者物価と企業コストは上がる'}]},
