@@ -26,7 +26,8 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 .dashPage{flex:0 0 100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; scroll-snap-align:center; scroll-snap-stop:always;}
 .dashTitle{grid-column:1/-1; font-size:11.5px; color:var(--warn); font-weight:700; margin:2px 0 0;}
 .dcard{background:var(--card); border-radius:10px; padding:8px 9px; border:1px solid #24303f; min-width:0;}
-.dcard canvas{width:100%; height:38px; display:block; margin-top:5px;}
+.dcard canvas{width:100%; height:74px; display:block; margin-top:6px;}
+@media (max-height:470px){.dcard canvas{height:24px; margin-top:3px}.dcard{padding:5px 7px}.dashPage{gap:5px}}
 .dline{display:flex; align-items:baseline; gap:4px; font-size:11px; margin-top:1px;}
 .dline .dot{width:7px; height:7px; border-radius:50%; flex:none; align-self:center;}
 .dline .dlab{color:var(--sub);}
@@ -446,23 +447,23 @@ var INIT_REAL = window.__JPE.INIT0.dpcPC / window.__JPE.INIT0.cpi;function realI
 function fmt(n,d){ return Number(n).toFixed(d); }
 // ダッシュボード: 主要指標の4複合グラフをコンパクトに常時表示
 var DASHCARDS = [
-  {subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0},{c:10, lab:'1人当たり名目', unit:'万円', div:1, dec:0},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#63d68c','#ffd166','#4db6ff']},
-  {subs:[{c:1, lab:'物価水準CPI', unit:'', div:10, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場', unit:'円/ドル', div:10, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
-  {subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:7, lab:'債務絶対量', unit:'兆円', div:10, dec:0},{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#b39ddb','#63d68c']},
-  {subs:[{c:11, lab:'人口', unit:'億人', div:1000000, dec:3},{c:4, lab:'失業率', unit:'%', div:10, dec:1},{c:31, lab:'労働参加率', unit:'%', div:1, dec:1}], colors:['#f4a261','#ff4d6d','#80cbc4']}
+  {title:'生産・所得', subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0},{c:10, lab:'1人当たり', unit:'万円', div:1, dec:0},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#63d68c','#ffd166','#4db6ff']},
+  {title:'物価・為替', subs:[{c:1, lab:'物価水準CPI', unit:'', div:10, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場', unit:'円/ドル', div:10, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
+  {title:'政府債務', subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:7, lab:'債務絶対量', unit:'兆円', div:10, dec:0},{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#b39ddb','#63d68c']},
+  {title:'税率', subs:[{c:15, lab:'実効所得税率', unit:'%', div:10, dec:1},{c:16, lab:'実効消費税率', unit:'%', div:10, dec:1},{c:18, lab:'政府支出/GDP', unit:'%', div:10, dec:1}], colors:['#ffcc80','#ffab91','#90caf9']}
 ];
 var POPCARDS = [
-  {title:'年齢別人口', subs:[{c:22, lab:'生産年齢(15〜64)', unit:'万人', div:10, dec:0},{c:23, lab:'老年(65+)', unit:'万人', div:10, dec:0},{c:24, lab:'年少(0〜14)', unit:'万人', div:10, dec:0}], colors:['#4db6ff','#f4a261','#80cbc4']},
-  {title:'出生率', subs:[{c:25, lab:'合計特殊出生率', unit:'', div:100, dec:2},{c:26, lab:'年間出生数', unit:'万人', div:100, dec:1},{c:11, lab:'総人口', unit:'億人', div:1000000, dec:3}], colors:['#ffd166','#ff8a80','#63d68c']},
-  {title:'労働力', subs:[{c:27, lab:'労働力人口', unit:'万人', div:10, dec:0},{c:31, lab:'参加率(生産年齢)', unit:'%', div:1, dec:1},{c:4, lab:'失業率', unit:'%', div:10, dec:1}], colors:['#63d68c','#00d2ff','#ff4d6d']},
+  {title:'年齢別人口（万人・15〜64/65+/0〜14）', subs:[{c:22, lab:'生産年齢', unit:'万人', div:10, dec:0},{c:23, lab:'老年', unit:'万人', div:10, dec:0},{c:24, lab:'年少', unit:'万人', div:10, dec:0}], colors:['#4db6ff','#f4a261','#80cbc4']},
+  {title:'出生率（TFR・出生数）', subs:[{c:25, lab:'出生率TFR', unit:'', div:100, dec:2},{c:26, lab:'出生数', unit:'万人', div:100, dec:1},{c:11, lab:'総人口', unit:'億人', div:1000000, dec:3}], colors:['#ffd166','#ff8a80','#63d68c']},
+  {title:'労働力', subs:[{c:27, lab:'労働力', unit:'万人', div:10, dec:0},{c:31, lab:'労働参加率', unit:'%', div:1, dec:1},{c:4, lab:'失業率', unit:'%', div:10, dec:1}], colors:['#63d68c','#00d2ff','#ff4d6d']},
   {title:'人口比率', subs:[{c:30, lab:'生産年齢比率', unit:'%', div:10, dec:1},{c:29, lab:'老年比率', unit:'%', div:10, dec:1},{c:28, lab:'老年扶養比', unit:'%', div:10, dec:1}], colors:['#4db6ff','#f4a261','#b39ddb']}
 ];
 function buildDash(){
   var vp = document.getElementById('dashPages'); vp.innerHTML='';
   var pages = [
     {title:'主要指標', cards: DASHCARDS.map(function(cd){ return {cd:cd, grp:null}; })},
-    {title:'人口・労働', cards: POPCARDS.map(function(cd){ return {cd:cd, grp:null}; })},
-    {title:'その他データ', cards: (function(){ var out=[]; STGROUPS.forEach(function(g){ g.cards.forEach(function(cd){ out.push({cd:cd, grp:g.name}); }); }); return out; })()}
+    {title:'その他データ', cards: (function(){ var out=[]; STGROUPS.forEach(function(g){ g.cards.forEach(function(cd){ out.push({cd:cd, grp:g.name}); }); }); return out; })()},
+    {title:'人口・労働', cards: POPCARDS.map(function(cd){ return {cd:cd, grp:null}; })}
   ];
   var cards = [];
   pages.forEach(function(pg,pi){
@@ -614,9 +615,8 @@ function renderHeader(){
   updateSeekUI();
 }
 var STGROUPS = [
- {name:'財政・税', cards:[
-  {title:'税率', subs:[{c:15, lab:'実効所得税率', unit:'%', div:10, dec:1},{c:16, lab:'実効消費税率', unit:'%', div:10, dec:1}], colors:['#ffcc80','#ffab91']},
-  {title:'債務・金利', subs:[{c:8, lab:'国債 新規金利', unit:'%', div:100, dec:2},{c:21, lab:'JGB危機圧力', unit:'', div:10, dec:0},{c:18, lab:'政府支出/GDP', unit:'%', div:10, dec:1}], colors:['#e07bff','#ff8a80','#90caf9']},
+ {name:'財政・金融', cards:[
+  {title:'金利・圧力', subs:[{c:8, lab:'国債 新規金利', unit:'%', div:100, dec:2},{c:21, lab:'JGB圧力', unit:'', div:10, dec:0}], colors:['#e07bff','#ff8a80']},
   {title:'経常・改革', subs:[{c:20, lab:'経常収支', unit:'%GDP', div:10, dec:1},{c:19, lab:'フリクション', unit:'', div:100, dec:2}], colors:['#ce93d8','#ef9a9a']}
  ]},
  {name:'構造・社会', cards:[
