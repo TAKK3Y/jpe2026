@@ -93,10 +93,6 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 .sline .unit{font-size:10.5px; color:var(--sub); font-weight:400; margin-left:2px;}
 .sline .sdl{font-size:11px; color:var(--sub);}
 .scard canvas{width:100%; height:52px; display:block; margin-top:6px;}
-.biggrp .statGrid{grid-template-columns:1fr;}
-.biggrp .scard canvas{height:110px;}
-.biggrp .sline .sval{font-size:16.5px;}
-.biggrp .sline .slab{font-size:12.5px;}
 </style>
 </head>
 <body>
@@ -118,13 +114,13 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
   </div>
   <div>
     <section>
-      <div class="tabs"><button class="tabbtn active" id="tabBtnPol">政策設定</button><button class="tabbtn" id="tabBtnStat">状態グラフ</button></div>
+      <div class="tabs"><button class="tabbtn active" id="tabBtnPol">政策設定</button><button class="tabbtn" id="tabBtnStat">その他データ</button></div>
       <div id="polTab">
         <h2>政策（変更しなければ翌年へ引き継ぎ）</h2>
         <div id="policies"></div>
       </div>
       <div id="statTab" hidden>
-        <div class="statnote">主要指標は常時表示。財政・税と構造・社会はタップで開閉。複合グラフの各線は独立に最小→最大を揃えて表示（色=各行の点と対応）。前年比は前年からの変化。</div>
+        <div class="statnote">ダッシュボードの主要指標以外の内部データ。複合グラフの各線は独立に最小→最大を揃えて表示（色=各行の点と対応）。前年比は前年からの変化。</div>
         <div id="statGrid"></div>
       </div>
     </section>
@@ -434,10 +430,16 @@ function loadGame(){
 
 var INIT_REAL = window.__JPE.INIT0.dpcPC / window.__JPE.INIT0.cpi;function realIdxRow(h){ return (h[5]*10000) / (h[1]/10) / INIT_REAL * 100; }
 function fmt(n,d){ return Number(n).toFixed(d); }
-// ダッシュボード: 主要指標の4複合グラフ（状態グラフタブと同じ定義）をコンパクトに常時表示
+// ダッシュボード: 主要指標の4複合グラフをコンパクトに常時表示
+var DASHCARDS = [
+  {subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0},{c:10, lab:'1人当たり名目所得', unit:'万円', div:1, dec:0},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#63d68c','#ffd166','#4db6ff']},
+  {subs:[{c:1, lab:'物価水準CPI', unit:'', div:10, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場', unit:'円/ドル', div:10, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
+  {subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:7, lab:'債務絶対量', unit:'兆円', div:10, dec:0},{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#b39ddb','#63d68c']},
+  {subs:[{c:11, lab:'人口', unit:'億人', div:1000000, dec:3},{c:4, lab:'失業率', unit:'%', div:10, dec:1},{c:17, lab:'労働参加率', unit:'%', div:0.1, dec:1}], colors:['#f4a261','#ff4d6d','#80cbc4']}
+];
 function buildDash(){
   var el = document.getElementById('dashCharts'); el.innerHTML='';
-  STGROUPS[0].cards.forEach(function(cd,ci){
+  DASHCARDS.forEach(function(cd,ci){
     var d = document.createElement('div'); d.className='dcard';
     var html = '';
     cd.subs.forEach(function(sb,si){
@@ -450,7 +452,7 @@ function buildDash(){
   });
 }
 function renderDash(){
-  STGROUPS[0].cards.forEach(function(cd,ci){
+  DASHCARDS.forEach(function(cd,ci){
     var seriesList = [];
     cd.subs.forEach(function(sb,si){
       var series = S.hist.map(function(r){ return (r.length>sb.c && typeof r[sb.c]==='number') ? r[sb.c]/sb.div : null; });
@@ -562,13 +564,7 @@ function renderHeader(){
   updateSeekUI();
 }
 var STGROUPS = [
- {name:'主要指標', open:true, big:true, cards:[
-  {subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0},{c:10, lab:'1人当たり名目所得', unit:'万円', div:1, dec:0},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#63d68c','#ffd166','#4db6ff']},
-  {subs:[{c:1, lab:'物価水準CPI', unit:'', div:10, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場', unit:'円/ドル', div:10, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
-  {subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:7, lab:'債務絶対量', unit:'兆円', div:10, dec:0},{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#b39ddb','#63d68c']},
-  {subs:[{c:11, lab:'人口', unit:'億人', div:1000000, dec:3},{c:4, lab:'失業率', unit:'%', div:10, dec:1},{c:17, lab:'労働参加率', unit:'%', div:0.1, dec:1}], colors:['#f4a261','#ff4d6d','#80cbc4']}
- ]},
- {name:'財政・税', open:false, cards:[
+ {name:'財政・税', open:true, cards:[
   {subs:[{c:15, lab:'実効所得税率', unit:'%', div:10, dec:1},{c:16, lab:'実効消費税率', unit:'%', div:10, dec:1}], colors:['#ffcc80','#ffab91']},
   {subs:[{c:8, lab:'国債 新規金利', unit:'%', div:100, dec:2},{c:21, lab:'JGB危機圧力', unit:'', div:10, dec:0},{c:18, lab:'政府支出/GDP', unit:'%', div:10, dec:1}], colors:['#e07bff','#ff8a80','#90caf9']},
   {subs:[{c:20, lab:'経常収支(概算)', unit:'%GDP', div:10, dec:1},{c:19, lab:'改革フリクション', unit:'', div:100, dec:2}], colors:['#ce93d8','#ef9a9a']}
@@ -580,7 +576,7 @@ var STGROUPS = [
 function buildStateTab(){
   var el = document.getElementById('statGrid'); el.innerHTML='';
   STGROUPS.forEach(function(g,gi){
-    var sec = document.createElement('details'); sec.className='statgrp'+(g.big?' biggrp':''); sec.open = !!g.open;
+    var sec = document.createElement('details'); sec.className='statgrp'; sec.open = !!g.open;
     var nSeries = g.cards.reduce(function(a,cd){ return a+cd.subs.length; },0);
     var html = '<summary>'+g.name+'（'+nSeries+'系列）</summary><div class="statGrid">';
     g.cards.forEach(function(cd,ci){
