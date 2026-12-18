@@ -135,19 +135,19 @@ var YEAR0 = 2026, YEARS = 50;
 var POL = [
  {k:'income',label:'所得税負担率',min:0,max:100,step:0.5,def:10,unit:'%',grp:'税制',hint:'上げる→手取り減・需要減、税収増。住民税+5%は内部計上'},
  {k:'consumption',label:'消費税率',min:0,max:100,step:0.5,def:10,unit:'%',grp:'税制',hint:'上げる→物価・税収↑、消費↓（逆進的）'},
- {k:'corp',label:'法人税実効税率',min:0,max:100,step:1,def:26,unit:'%',grp:'税制',hint:'下げる→企業投資↑、税収↓'},
- {k:'inherit',label:'相続・贈与税率',min:0,max:100,step:1,def:15,unit:'%',grp:'税制',hint:'資産移転・事業承継に影響（効果は小さい）'},
+ {k:'corp',label:'法人税実効税率',min:0,max:100,step:1,def:26,unit:'%',grp:'税制',hint:'下げる→企業投資↑・税収↓。40%超だと投資は海外に逃げる'},
+ {k:'inherit',label:'相続・贈与税率',min:0,max:100,step:1,def:15,unit:'%',grp:'税制',hint:'税収は小さい。30%超で事業承継・投資が阻害される'},
  {k:'ssi',label:'社会保険料負担率',min:0,max:100,step:0.5,def:17,unit:'%',grp:'社会保障',hint:'上げる→負担増・参加率やや↓、社会保障の財源'},
  {k:'benefit',label:'社会保障給付水準',min:40,max:180,step:1,def:100,unit:'指数',grp:'社会保障',hint:'100≈112兆円/年（現実の社会保険・社会保障給付計上）。上げると財政負担↑、出生・消費に良い影響'},
- {k:'child',label:'子育て支援',min:0,max:200,step:5,def:100,unit:'指数',grp:'社会保障',hint:'100=現行の児童手当・保育・子育て支援の合計水準。上げると出生率（合計特殊出生率）が数年遅れで上昇し、15年後に生産年齢人口が増える'},
- {k:'infra',label:'インフラ投資',min:0,max:4,step:0.1,def:0.9,unit:'%GDP',grp:'財政支出',hint:'値の横に兆円表示。現実の公共投資は概ね6〜8兆円'},
- {k:'educ',label:'教育投資',min:0,max:3,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'現実の教育・科学費は約5〜6兆円。数年遅れで生産性↑'},
- {k:'rd',label:'R&D・産業補助金',min:0,max:3,step:0.1,def:0.4,unit:'%GDP',grp:'財政支出',hint:'現実の政府R&D直接支援+産業補助は約2〜3兆円。生産性↑（教育より強い）'},
- {k:'defense',label:'防衛支出',min:0,max:4,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'現実の防衛費は約5.4兆円（0.8%GDP）。GDP2%=14兆円相当'},
+ {k:'child',label:'子育て支援',min:0,max:200,step:5,def:100,unit:'指数',grp:'社会保障',hint:'100=現行の児童手当・保育等の水準（約4兆円/年、財政負担に計上）。上げると出生率が数年遅れで上昇し15年後に生産年齢人口↑。切り詰めると出生率0.7台まで落ちる'},
+ {k:'infra',label:'インフラ投資',min:0,max:4,step:0.1,def:0.9,unit:'%GDP',grp:'財政支出',hint:'値の横に兆円表示（現実の公共投資は概ね6〜8兆円）。生産性を支える。極端に削ると生産性低下、積み過ぎは財政を圧迫'},
+ {k:'educ',label:'教育投資',min:0,max:3,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'現実の教育・科学費は約5〜6兆円。数年遅れで生産性↑（効果が逓減）'},
+ {k:'rd',label:'R&D・産業補助金',min:0,max:3,step:0.1,def:0.4,unit:'%GDP',grp:'財政支出',hint:'現実の政府R&D直接支援+産業補助は約2〜3兆円。生産性↑（教育より強いが逓減する）'},
+ {k:'defense',label:'防衛支出',min:0,max:4,step:0.1,def:0.8,unit:'%GDP',grp:'財政支出',hint:'現実の防衛費は約5.4兆円（0.8%GDP）、GDP2%=14兆円相当。0.6%未満だと安全保障の空白で成長が阻まれ、国債・金融危機も起きやすい。積み過ぎは財政圧迫'},
  {k:'rate',label:'政策金利',min:-1,max:10,step:0.25,def:1.25,unit:'%',grp:'金融・為替',hint:'上げる→円高・インフレ抑制・投資減、円安物価輸入に注意'},
  {k:'fxInt',label:'為替介入',min:0,max:2,step:1,def:0,unit:'',grp:'金融・為替',hint:'円売り=円安(輸出・物価↑)/円買い=円高',options:['なし','円買い（円高誘導）','円売り（円安誘導）']},
- {k:'openness',label:'貿易開放度',min:10,max:100,step:1,def:70,unit:'',grp:'国際・移民',hint:'上げる→輸出・生産性・失業に良い、外部衝撃にも弱く'},
- {k:'immig',label:'年間移民受入',min:0,max:2000,step:25,def:30,unit:'千人/年',grp:'国際・移民',hint:'労働力↑失業↓、社会摩擦でイベント変化。現実の受入は約16〜30万人/年'},
+ {k:'openness',label:'貿易開放度',min:10,max:100,step:1,def:70,unit:'',grp:'国際・移民',hint:'上げる→輸出・生産性・失業に良い。85超では貿易摩擦で投資が鈍り、外部衝撃にも弱くなる'},
+ {k:'immig',label:'年間移民受入',min:0,max:2000,step:25,def:30,unit:'千人/年',grp:'国際・移民',hint:'労働力↑失業↓。300千人/年を超えると社会摩擦で成長・投資が損なわれる。現実の受入は約16〜30万人/年'},
   {k:'qe',label:'日銀の国債買入（QE）',min:0,max:4,step:0.25,def:0,unit:'%GDP/年',grp:'金融・為替',hint:'上げる→長期金利を抑え債務リロールの雪崩を防ぐ。ただし円安・インフレ圧力（財政ファイナンス）'}
  ];
  var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,child:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
@@ -209,7 +209,7 @@ function fertTarget(S,P,E){
   // 合計特殊出生率の目標。子育て支援・給付水準は正、実質手取りの悪化・債務負担は負
   var incomeEff = 0.12*(clamp(S.dpcPC/INIT0.dpcPC, 0.6, 1.4) - 1);
   var debtDrag = -0.0002*Math.max(0, S.debt/S.pop - 130);
-  return clamp(1.05 + 0.0030*(P.child-100) + 0.0012*(P.benefit-100) + incomeEff + debtDrag + 0.15*(E.fert||0), 0.5, 2.6);
+  return clamp(1.05 + 0.0042*(P.child-100) + 0.0012*(P.benefit-100) + incomeEff + debtDrag + 0.15*(E.fert||0), 0.5, 2.6);
 }
 function laborSupply(working, young, old, part){
   // 生産年齢人口が主体。年少は12%、老年は6%が従業者として加算
@@ -258,14 +258,15 @@ function stepGame(S, P, seedIn){
   var qeVal = clamp(P.qe||0, 0, 4);
   var logs = [];
   var actives = S.active.map(function(a){ return {id:a[0], rem:a[1]}; });
+  var ScP = P;
   var started = [];
   EVENTS.forEach(function(ev){
     for (var i=0;i<actives.length;i++) if (actives[i].id===ev.id) return;
     if (ev.cond && !ev.cond(Sc,P)) return;
     var wv = ev.w;
-    if (ev.id==='jgbcrisis'){ wv = clamp(2 + (Sc._debtPct-280)*0.02, 0, 55); }
+    if (ev.id==='jgbcrisis'){ wv = clamp(2 + (Sc._debtPct-280)*0.02, 0, 55) * (1 - 0.13*Math.min(ScP.defense,1.6)); }
     else if (ev.id==='yenspiral'){ wv = clamp(3 + (Sc.fx-172)*0.12, 0, 55); }
-    else if (ev.id==='yenrev'){ wv = clamp(2.5 + (Sc.fx-175)*0.10, 0, 55); }
+    else if (ev.id==='yenrev'){ wv = clamp(2.5 + (Sc.fx-175)*0.10, 0, 55) * (1 - 0.13*Math.min(ScP.defense,1.6)); }
     if (rng() < wv/100){ actives.push({id:ev.id, rem:ev.dur}); started.push(ev); }
   });
   var E = {g:0,p:0,i:0,fx:0,inv:0,u:0,pop:0,d:0,wage:0,usInfl:0,usRate:0,fert:0,work:0};
@@ -291,9 +292,9 @@ function stepGame(S, P, seedIn){
   started.forEach(function(ev){ logs.push('開始: ' + ev.name + '（' + ev.dur + '年続く）'); });
 
   var t = S.year + 1;
-  var eduStock = S.eduStock*0.92 + P.educ*16;
-  var rdStock = S.rdStock*0.92 + P.rd*22;
-  var gProd = clamp(0.25 + 0.008*(rdStock-100) + 0.005*(eduStock-100) + 0.004*(P.openness-70) + E.p - Math.max(0,(S.gApplied-26))*0.15 - 0.002*Math.max(0, debtPct0-250), 0, 2.3);
+  var eduStock = S.eduStock*0.92 + P.educ*11;
+  var rdStock = S.rdStock*0.92 + P.rd*12;
+  var gProd = clamp(0.25 + 0.0022*(rdStock-100) + 0.0024*(eduStock-100) + 0.003*(P.openness-70) + 0.14*(P.infra-0.9) - 0.10*Math.max(0, 0.5-P.infra) - 0.25*Math.max(0, 0.6-P.defense) + 0.075*(P.defense-0.8) - 0.011*Math.max(0, P.corp-45) + E.p - Math.max(0,(S.gApplied-26))*0.15 - 0.002*Math.max(0, debtPct0-250), 0, 2.1);
   var rp = Math.min(1.2, Math.max(0, debtPct0 - 250) * 0.011);
   var qeVal = clamp(P.qe||0, 0, 4);
   var jgb = Math.max(0.1, Math.max(P.rate,0) + 0.9 + rp - 1.1*qeVal);
@@ -318,11 +319,12 @@ function stepGame(S, P, seedIn){
   var startedNames = {}; started.forEach(function(ev){ startedNames[ev.id]=true; });
   var fric = 0;
   if (S.q){ var totq = 0; for (var qi = 0; qi < POL.length; qi++){ var pd = POL[qi]; var prevq = S.q[qi]; if (typeof prevq === 'number'){ totq += Math.abs(P[pd.k]-prevq)/((pd.max-pd.min)||1); } } if (totq > 0.15) fric = Math.min(2.2, totq - 0.15); }
-  var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv + 0.15*qeVal - 0.95*fric - 0.08*Math.max(0,(S.gApplied-26)), 0, 6.5);
+  var soc = clamp(0.9*Math.pow(Math.max(0,P.immig-300)/1000,1.3) + 0.20*Math.max(0,P.openness-85)/15, 0, 1.6);
+  var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.045*Math.max(0,P.corp-40)*(0.6+P.openness/140) - 0.012*Math.max(0,P.inherit-30) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv + 0.15*qeVal - 0.95*fric - 0.65*soc - 0.08*Math.max(0,(S.gApplied-26)), 0, 6.5);
   var K = S.K * (1 + invG/100);
-  var potential = gProd + 0.55*laborG + 0.35*invG;  // 労働力減少(生産年齢人口)が潜在成長を削る
+  var potential = gProd + 0.62*laborG + 0.35*invG;  // 労働力減少(生産年齢人口)が潜在成長を削る
   var benefits = 112 * (P.benefit/100) * (S.cpi/100) * (pop/S.pop) * (1 - 0.03*Math.min(2, P.immig/1000));
-  var goods = (P.infra+P.educ+P.rd+P.defense)/100*nominal0 + 12*(S.cpi/100);
+  var goods = (P.infra+P.educ+P.rd+P.defense)/100*nominal0 + (P.child/100)*0.55/100*nominal0 + 12*(S.cpi/100);
   var Gshare = (benefits+goods)/nominal0*100;
   var dir = P.income + 5 + P.ssi;
   var demand = clamp(
@@ -331,9 +333,9 @@ function stepGame(S, P, seedIn){
     + 0.22*(1.75 - P.rate)
     + 0.0008*(S.fx - 162)
     + E.d, -3, 3);
-  var g = clamp(potential + demand + E.g - 1.15*fric, -5, 5.5);
+  var g = clamp(potential + demand + E.g - 1.15*fric - 0.9*soc, -5, 5.5);
   var realGdp = S.realGdp * (1 + g/100);
-  var uTarget = clamp(2.7 - 0.020*(P.openness-70) - 0.012*(26-P.corp) - 0.010*(P.immig-20) + E.u, 1.8, 9);
+  var uTarget = clamp(2.7 - 0.020*(P.openness-70) - 0.012*(26-P.corp) - 0.010*(P.immig-20) + 0.011*Math.max(0, 95-P.benefit) + E.u, 1.8, 9);
   var u = clamp(S.u + 0.35*(uTarget-S.u) + 0.20*Math.max(0,potential-g) - 0.20*Math.max(0,g-potential), 1.8, 12);
   var noise = (rng()+rng()+rng()+rng()+rng()+rng()-3) * 3.6;
   var effRate = P.rate + 0.9*clamp(S.pi - 2, -1, 2);
@@ -342,7 +344,7 @@ function stepGame(S, P, seedIn){
   var fx = clamp(S.fx * (1 + fxMove/100), 90, 240);
   var fxChg = (fx - S.fx)/S.fx*100;
   var pi = clamp(0.55*S.pi + 0.45*(1.15 + 0.8*(g-potential) + 0.28*fxChg
-             + 0.8*Math.max(0,P.consumption-S.conApplied) - 0.8*Math.max(0,S.conApplied-P.consumption) + Math.min(3.0, 0.015*Math.max(0,debtPct0-350)) + 0.45*qeVal + E.i), -3, 40);
+             + 0.8*Math.max(0,P.consumption-S.conApplied) - 0.8*Math.max(0,S.conApplied-P.consumption) + Math.min(3.0, 0.015*Math.max(0,debtPct0-350)) + 0.45*qeVal + 0.20*Math.max(0, 1.25-P.rate) + E.i), -3, 40);
   var cpi = S.cpi * (1 + pi/100);
   var wageG = clamp(0.35 + gProd + 0.7*pi + 0.30*Math.min(2.5, Math.max(0,uTarget-u)) + 0.15*Math.max(0,g-potential) + E.wage, 0, 14);
   var incPC = S.incPC * (1 + wageG/100);
@@ -351,7 +353,7 @@ function stepGame(S, P, seedIn){
   var dpcPC = Math.max(500000, incPC*(1-dir/100) + transferPC - 0.75*(P.consumption/100)*grossPC);
   var avgDebtRate = S.avgDebtRate + 0.11*(jgb/100 - S.avgDebtRate);
   var bScale = nominal0/699;
-  var rev = ((P.income+5)/100)*205*bScale + (P.consumption/100)*340*bScale + (P.corp/100)*50*bScale
+  var rev = ((P.income+5)/100)*205*bScale + (P.consumption/100)*340*bScale + (P.corp/100)*42*bScale
           + (P.inherit/100)*13*bScale + (P.ssi/100)*300*bScale;
   var interest = S.debt * avgDebtRate;
   var govSpend = benefits + goods + interest;
