@@ -301,3 +301,13 @@ encodeHistRow の列を実数の単位で直接表示するよう CARDSTREAM を
 - 研究・教育の収穫逓減（tanh）。growth特化が一本棒で最強にならず、default/welfare/hawk/austerity の評価が分散。
 - 到達不能だった条件を緩和（immiboom: immig>=150 → 120）。jgb を eff から除外（Eキーに無い為無効果だった）。
 - 検証: play5.js 30seed（default 169 / growth 194 / welfare 83 / hawk 147 / austerity 157、band S〜E に分散）、WebKit 55年自動プレイ error 0、下端473/667px・844x390で337/390px・カード8枚、分岐イベント発火確認。
+
+## v6.3 — 条件発火イベント（政策・内部状態が条件を満たしたときだけ起こる）
+
+- `pickEvents` に `if (ev.cond && !ev.cond(S,P)) return;` を追加（index.html core / engine_v62.js 共通）。`cond(S,P)` を持つイベントだけ選抜前に絞り込む。`once:true` と `S.everFired` で1プレイ1回は従来どおり。
+- events.js に16件追加（政策条件9件 / 内部状態条件7件）:
+  - 政策: taxrevolt(consumption>=15), capflight(corp>=34), braindrain(inherit>=30), insufriction(ssi>=22), xenophobia(immig>=250), assetbubble(qe>=2 or rate<=0), bankstress(rate>=3.5), supplyweak(openness<=42), tradefriction2(openness>=90), researchpull(rd>=2.2), laborscarcity(immig<=25 && benefit>=120 or u>=4.2)
+  - 状態: debtraid(_debtPct>=310), yencheaplife(fx>=192), deftrap(pi<=0.6 && year>=6), regionalshrink(tfr<=1.02 && year>=8), careburden(old/working>=0.72)
+- 発火率は30seed×5政策セットで実測（%）。default では debtraid 70 / yencheaplife 67 / deftrap 27 / careburden 13 のみ。政策を振り切ると該当イベントが 80〜100% で発火（highload: capflight 97, xenophobia 97, taxrevolt 93, bankstress 93, insufriction 87, braindrain 87, researchpull 80 / looseclosed: assetbubble 100, supplyweak 97 / open95: tradefriction2 90 / nochild: regionalshrink 100 / welfare: laborscarcity 97）。1プレイ平均発火件数 default 1.8 → 振った政策 2.7〜7.8。
+- laborscarcity は当初 `u>=5.0` だったが実測で一度も発火せず（uTarget が 4 届かない）、`(immig<=25 && benefit>=120) || (u>=4.2 && year>=6)` に変更して 97%。
+- 検証: node 30seed 発火率（probe_rate.js）、WebKit 実プレイで新イベント popup 表示（選択肢2択、画面内表示、JS error 0）。
