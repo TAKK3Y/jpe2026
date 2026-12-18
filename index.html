@@ -450,17 +450,17 @@ function loadGame(){
 
 var INIT_REAL = window.__JPE.INIT0.dpcPC / window.__JPE.INIT0.cpi;function realIdxRow(h){ return (h[5]*10000) / (h[1]/10) / INIT_REAL * 100; }
 function fmt(n,d){ return Number(n).toFixed(d); }
-// ダッシュボード: 系列カードをカテゴリ分けせず前から詰めて並べる（比率・指数中心）
+// ダッシュボード: 絶対値を持つ項目は実数（兆円・万円・万人・円）で表示し、指数は相対値が意味を持つ項目だけに絞る
 var CARDSTREAM = [
-  {title:'生産・所得', subs:[{c:0, lab:'GDP指数', unit:'指数', div:1, idx:1, dec:1},{c:10, lab:'1人当たり', unit:'指数', div:1, idx:1, dec:1},{c:5, lab:'可処分指数', unit:'指数', div:1, idx:1, dec:1}], colors:['#63d68c','#ffd166','#4db6ff']},
-  {title:'物価・為替', subs:[{c:1, lab:'CPI指数', unit:'指数', div:10, idx:1, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場指数', unit:'指数', div:10, idx:1, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
-  {title:'政府債務', subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:18, lab:'支出GDP比', unit:'%', div:10, dec:1},{c:20, lab:'経常収支', unit:'%GDP', div:10, dec:1}], colors:['#ff6b6b','#90caf9','#ce93d8']},
+  {title:'生産・所得', subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0},{c:10, lab:'1人当たり所得', unit:'万円', div:10, dec:1},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#63d68c','#ffd166','#4db6ff']},
+  {title:'物価・為替', subs:[{c:6, lab:'インフレ率', unit:'%', div:10, dec:1},{c:2, lab:'円相場', unit:'円/$', div:10, dec:1},{c:1, lab:'消費者物価(26=100)', unit:'', div:10, idx:1, dec:1}], colors:['#00d2ff','#ffd166','#ff8a50']},
+  {title:'政府債務', subs:[{c:7, lab:'債務', unit:'兆円', div:10, dec:0},{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#90caf9','#ce93d8']},
   {title:'金利・圧力', subs:[{c:8, lab:'国債金利', unit:'%', div:100, dec:2},{c:21, lab:'JGB圧力', unit:'', div:10, dec:0},{c:19, lab:'フリクション', unit:'', div:100, dec:2}], colors:['#e07bff','#ff8a80','#ef9a9a']},
   {title:'税率', subs:[{c:15, lab:'所得税率', unit:'%', div:10, dec:1},{c:16, lab:'消費税率', unit:'%', div:10, dec:1}], colors:['#ffcc80','#ffab91']},
-  {title:'構造ストック', subs:[{c:12, lab:'教育', unit:'指数', div:10, idx:1, dec:1},{c:13, lab:'R&D', unit:'指数', div:10, idx:1, dec:1},{c:14, lab:'資本', unit:'指数', div:10, idx:1, dec:1}], colors:['#8ac6ff','#b39ddb','#a5d6a7']},
+  {title:'構造ストック(26=100)', subs:[{c:12, lab:'教育', unit:'', div:10, idx:1, dec:1},{c:13, lab:'R&D', unit:'', div:10, idx:1, dec:1},{c:14, lab:'資本', unit:'', div:10, idx:1, dec:1}], colors:['#8ac6ff','#b39ddb','#a5d6a7']},
   {title:'年齢構成', subs:[{c:30, lab:'生産年齢', unit:'%', div:10, dec:1},{c:29, lab:'老年', unit:'%', div:10, dec:1},{lab:'年少', unit:'%', dec:1, calc:function(r){ return (r.length>30 && r.length>29) ? (100 - r[30]/10 - r[29]/10) : null; }}], colors:['#4db6ff','#f4a261','#80cbc4']},
-  {title:'人口動態', subs:[{c:25, lab:'TFR', unit:'', div:100, dec:2},{lab:'人口成長', unit:'%', dec:2, calc:function(r,p){ return (p && p[11] && r.length>11) ? (r[11]-p[11])/p[11]*100 : null; }},{lab:'出生率', unit:'%人口', dec:2, calc:function(r){ return (r.length>26 && r[11]) ? r[26]/r[11]*100 : null; }}], colors:['#ffd166','#ff8a80','#63d68c']},
-  {title:'労働', subs:[{c:31, lab:'労働参加率', unit:'%', div:1, dec:1},{c:4, lab:'失業率', unit:'%', div:10, dec:1},{lab:'労働力比率', unit:'%人口', dec:1, calc:function(r){ return (r.length>27 && r[11]) ? r[27]/r[11]*1000 : null; }}], colors:['#63d68c','#00d2ff','#ff4d6d']},
+  {title:'人口動態', subs:[{c:11, lab:'人口', unit:'万人', div:100, dec:0},{c:26, lab:'出生数', unit:'万人', div:100, dec:1},{c:25, lab:'TFR', unit:'', div:100, dec:2}], colors:['#ffd166','#ff8a80','#63d68c']},
+  {title:'労働', subs:[{c:27, lab:'労働人口', unit:'万人', div:10, dec:0},{c:31, lab:'労働参加率', unit:'%', div:1, dec:1},{c:4, lab:'失業率', unit:'%', div:10, dec:1}], colors:['#63d68c','#00d2ff','#ff4d6d']},
   {title:'扶養負担', subs:[{c:28, lab:'老年扶養比', unit:'%', div:10, dec:1},{lab:'年少扶養比', unit:'%', dec:1, calc:function(r){ return (r.length>24 && r[22]) ? r[24]/r[22]*100 : null; }},{lab:'老年÷年少', unit:'倍', dec:2, calc:function(r){ return (r.length>24 && r[24]) ? r[23]/r[24] : null; }}], colors:['#b39ddb','#80cbc4','#f4a261']}
 ];
 function buildDash(){
