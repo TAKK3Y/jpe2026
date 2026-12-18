@@ -83,14 +83,19 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 .tabbtn{flex:1; background:#1b2531; color:var(--sub); border:1px solid #2a3646; border-radius:8px; padding:9px 8px; font-size:13.5px; font-weight:700; cursor:pointer;}
 .tabbtn.active{background:#22374e; color:#eaf2fb; border-color:var(--ac);}
 .statnote{font-size:11.5px; color:var(--sub); margin:2px 0 10px; line-height:1.5;}
-#statGrid{display:grid; grid-template-columns:repeat(2,1fr); gap:9px;}
-@media(min-width:900px){#statGrid{grid-template-columns:repeat(3,1fr);}}
+.statgrp{margin-bottom:12px;}
+.statgrp>summary{padding:9px 12px; font-weight:700; font-size:13.5px; cursor:pointer; background:#1b2531; border:1px solid #2a3646; border-radius:8px; min-height:44px; box-sizing:border-box; display:flex; align-items:center;}
+.statgrp[open]>summary{border-radius:8px 8px 0 0; border-bottom:none;}
+.statGrid{display:grid; grid-template-columns:repeat(2,1fr); gap:9px; padding:9px; background:#10161f; border:1px solid #2a3646; border-radius:0 0 8px 8px;}
+@media(min-width:900px){.statGrid{grid-template-columns:repeat(3,1fr);}}
 .scard{background:#141c26; border:1px solid #222d3a; border-radius:10px; padding:9px 10px;}
-.scard .lab{font-size:12px; font-weight:700; color:#cfe0f0;}
-.scard .val{font-size:17px; font-weight:800; margin-top:2px;}
-.scard .unit{font-size:11px; color:var(--sub); font-weight:400; margin-left:3px;}
-.scard .dl{font-size:11.5px; margin-top:2px; color:var(--sub);}
-.scard canvas{width:100%; height:46px; display:block; margin-top:6px;}
+.sline{display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; font-size:12px; margin-top:2px;}
+.sline .dot{width:9px; height:9px; border-radius:50%; flex:none; align-self:center;}
+.sline .slab{color:#cfe0f0;}
+.sline .sval{font-size:14.5px; font-weight:800;}
+.sline .unit{font-size:10.5px; color:var(--sub); font-weight:400; margin-left:2px;}
+.sline .sdl{font-size:11px; color:var(--sub);}
+.scard canvas{width:100%; height:52px; display:block; margin-top:6px;}
 </style>
 </head>
 <body>
@@ -119,7 +124,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
         <div id="policies"></div>
       </div>
       <div id="statTab" hidden>
-        <div class="statnote">内部パラメータを重要度順に表示（年終値）。前年比は前年からの変化。一部のパラメータはこの版から記録開始のため、旧セーブでは直近値のみ表示の場合があります。</div>
+        <div class="statnote">主要指標は常時表示。財政・税と構造・社会はタップで開閉。複合グラフの各線は独立に最小→最大を揃えて表示（色=各行の点と対応）。前年比は前年からの変化。</div>
         <div id="statGrid"></div>
       </div>
     </section>
@@ -604,75 +609,92 @@ function renderHeader(){
   document.getElementById('scorePreview').textContent = '購買力指数 ' + idx + ' ／ ' + (YEARS-S.year) + '年残り';
   updateSeekUI();
 }
-var STCARDS = [
-  {c:0,  lab:'実質GDP',            unit:'兆円',      div:1,       dec:0, color:'#63d68c'},
-  {c:1,  lab:'物価水準 CPI(2026=100)', unit:'',       div:10,      dec:1, color:'#4db6ff'},
-  {c:6,  lab:'インフレ率',         unit:'%/年',     div:10,      dec:1, color:'#ffd166'},
-  {c:4,  lab:'失業率',             unit:'%',        div:10,      dec:1, color:'#8fd3ff'},
-  {c:3,  lab:'政府債務 GDP比',     unit:'%',        div:10,      dec:0, color:'#ff6b6b'},
-  {c:7,  lab:'政府債務 絶対量', unit:'兆円',     div:10,      dec:0, color:'#ff9f6b'},
-  {c:8,  lab:'国債 新規金利',      unit:'%',        div:100,     dec:2, color:'#e07bff'},
-  {c:2,  lab:'円相場',             unit:'円/ドル',  div:10,      dec:1, color:'#ffb454'},
-  {c:9,  lab:'政府支出',           unit:'兆円',     div:10,      dec:0, color:'#7cc4ff'},
-  {c:10, lab:'1人当たり名目所得',  unit:'万円',     div:1,       dec:0, color:'#9ee8b0'},
-  {c:5,  lab:'1人当たり可処分所得', unit:'万円',     div:1,       dec:0, color:'#c9f0d6'},
-  {c:11, lab:'人口',               unit:'億人',     div:1000000, dec:3, color:'#f4a261'},
-  {c:12, lab:'教育ストック(2026=100)', unit:'',      div:10,      dec:0, color:'#8ac6ff'},
-  {c:13, lab:'R&Dストック(2026=100)',  unit:'',      div:10,      dec:0, color:'#b39ddb'},
-  {c:14, lab:'資本ストック(2026=100)', unit:'',      div:10,      dec:0, color:'#a5d6a7'},
-  {c:15, lab:'実効所得税率',       unit:'%',        div:10,      dec:1, color:'#ffcc80'},
-  {c:16, lab:'実効消費税率',       unit:'%',        div:10,      dec:1, color:'#ffab91'},
-  {c:17, lab:'労働参加率',         unit:'%',        div:0.1,     dec:1, color:'#80cbc4'},
-  {c:18, lab:'政府支出/GDP',       unit:'%',        div:10,      dec:1, color:'#90caf9'},
-  {c:19, lab:'改革フリクション',   unit:'',         div:100,     dec:2, color:'#ef9a9a'},
-  {c:20, lab:'経常収支(概算)',     unit:'%GDP',     div:10,      dec:1, color:'#ce93d8'},
-  {c:21, lab:'JGB危機プレッシャー', unit:'',         div:10,      dec:0, color:'#ff8a80'}
+var STGROUPS = [
+ {name:'主要指標', open:true, cards:[
+  {subs:[{c:0, lab:'実質GDP', unit:'兆円', div:1, dec:0}], colors:['#63d68c']},
+  {subs:[{c:1, lab:'物価水準CPI', unit:'', div:10, dec:1},{c:6, lab:'インフレ率', unit:'%', div:10, dec:1}], colors:['#4db6ff','#ffd166']},
+  {subs:[{c:4, lab:'失業率', unit:'%', div:10, dec:1},{c:17, lab:'労働参加率', unit:'%', div:0.1, dec:1}], colors:['#8fd3ff','#80cbc4']},
+  {subs:[{c:3, lab:'債務GDP比', unit:'%', div:10, dec:0},{c:7, lab:'債務絶対量', unit:'兆円', div:10, dec:0}], colors:['#ff6b6b','#ff9f6b']},
+  {subs:[{c:2, lab:'円相場', unit:'円/ドル', div:10, dec:1}], colors:['#ffb454']},
+  {subs:[{c:9, lab:'政府支出', unit:'兆円', div:10, dec:0},{c:18, lab:'政府支出/GDP', unit:'%', div:10, dec:1}], colors:['#7cc4ff','#90caf9']},
+  {subs:[{c:10, lab:'1人当たり名目所得', unit:'万円', div:1, dec:0},{c:5, lab:'可処分所得', unit:'万円', div:1, dec:0}], colors:['#9ee8b0','#c9f0d6']},
+  {subs:[{c:11, lab:'人口', unit:'億人', div:1000000, dec:3}], colors:['#f4a261']}
+ ]},
+ {name:'財政・税', open:false, cards:[
+  {subs:[{c:15, lab:'実効所得税率', unit:'%', div:10, dec:1},{c:16, lab:'実効消費税率', unit:'%', div:10, dec:1}], colors:['#ffcc80','#ffab91']},
+  {subs:[{c:8, lab:'国債 新規金利', unit:'%', div:100, dec:2},{c:21, lab:'JGB危機圧力', unit:'', div:10, dec:0}], colors:['#e07bff','#ff8a80']},
+  {subs:[{c:20, lab:'経常収支(概算)', unit:'%GDP', div:10, dec:1},{c:19, lab:'改革フリクション', unit:'', div:100, dec:2}], colors:['#ce93d8','#ef9a9a']}
+ ]},
+ {name:'構造・社会', open:false, cards:[
+  {subs:[{c:12, lab:'教育ストック', unit:'', div:10, dec:0},{c:13, lab:'R&Dストック', unit:'', div:10, dec:0},{c:14, lab:'資本ストック', unit:'', div:10, dec:0}], colors:['#8ac6ff','#b39ddb','#a5d6a7']}
+ ]}
 ];
 function buildStateTab(){
   var el = document.getElementById('statGrid'); el.innerHTML='';
-  STCARDS.forEach(function(cd,i){
-    var d = document.createElement('div'); d.className='scard';
-    d.innerHTML = '<div class="lab">'+cd.lab+'</div><div class="val" id="stv'+i+'"></div><div class="dl" id="std'+i+'"></div><canvas id="stc'+i+'"></canvas>';
-    el.appendChild(d);
+  STGROUPS.forEach(function(g,gi){
+    var sec = document.createElement('details'); sec.className='statgrp'; sec.open = !!g.open;
+    var nSeries = g.cards.reduce(function(a,cd){ return a+cd.subs.length; },0);
+    var html = '<summary>'+g.name+'（'+nSeries+'系列）</summary><div class="statGrid">';
+    g.cards.forEach(function(cd,ci){
+      html += '<div class="scard">';
+      cd.subs.forEach(function(sb,si){
+        html += '<div class="sline"><span class="dot" style="background:'+cd.colors[si]+'"></span>'
+             + '<span class="slab">'+sb.lab+'</span><b class="sval" id="stv'+gi+'_'+ci+'_'+si+'">—</b>'
+             + '<span class="sdl" id="std'+gi+'_'+ci+'_'+si+'"></span></div>';
+      });
+      html += '<canvas id="stc'+gi+'_'+ci+'"></canvas></div>';
+    });
+    html += '</div>';
+    sec.innerHTML = html;
+    sec.addEventListener('toggle', function(){ if (sec.open) renderStateTab(); });
+    el.appendChild(sec);
   });
 }
-function drawLineCv(cv, arr, color){
+function drawLinesCv(cv, seriesList, colors){
   var dpr = window.devicePixelRatio||1;
-  var w = cv.clientWidth||160, h = cv.clientHeight||46;
+  var w = cv.clientWidth||160, h = cv.clientHeight||52;
   cv.width = w*dpr; cv.height = h*dpr;
   var c = cv.getContext('2d'); c.scale(dpr,dpr); c.clearRect(0,0,w,h);
-  var vals = arr.filter(function(v){ return typeof v==='number' && isFinite(v); });
-  if (vals.length<2) return;
-  var mn = Math.min.apply(null,vals), mx = Math.max.apply(null,vals);
-  if (mx-mn < 1e-9){ mx = mn+1; }
-  c.strokeStyle=color; c.lineWidth=2; c.beginPath();
-  vals.forEach(function(v,idx){
-    var x = 2 + idx/(vals.length-1)*(w-4);
-    var y = h-4 - (v-mn)/(mx-mn)*(h-8);
-    if (idx===0) c.moveTo(x,y); else c.lineTo(x,y);
+  seriesList.forEach(function(arr,li){
+    var vals = arr.filter(function(v){ return typeof v==='number' && isFinite(v); });
+    if (vals.length<2) return;
+    var mn = Math.min.apply(null,vals), mx = Math.max.apply(null,vals);
+    if (mx-mn < 1e-9){ mx = mn+1; }
+    c.strokeStyle=colors[li]; c.lineWidth=2; c.beginPath();
+    vals.forEach(function(v,idx){
+      var x = 2 + idx/(vals.length-1)*(w-4);
+      var y = h-4 - (v-mn)/(mx-mn)*(h-8);
+      if (idx===0) c.moveTo(x,y); else c.lineTo(x,y);
+    });
+    c.stroke();
   });
-  c.stroke();
 }
 function renderStateTab(){
   var panel = document.getElementById('statTab');
   if (panel.hidden) return;
-  STCARDS.forEach(function(cd,i){
-    var series = S.hist.map(function(r){ return (r.length>cd.c && typeof r[cd.c]==='number') ? r[cd.c]/cd.div : null; });
-    var defined = series.filter(function(v){ return v!=null; });
-    var cur = defined.length ? defined[defined.length-1] : null;
-    var prev = defined.length>1 ? defined[defined.length-2] : null;
-    var valEl = document.getElementById('stv'+i), dlEl = document.getElementById('std'+i);
-    if (cur==null){ valEl.innerHTML='—'; dlEl.textContent='データなし（この版からの記録）'; }
-    else {
-      valEl.innerHTML = fmt(cur,cd.dec) + '<span class="unit">'+cd.unit+'</span>';
-      if (prev==null){ dlEl.textContent='前年比 —'; }
-      else {
-        var d = cur - prev;
-        var arrow = d>1e-9?'▲':(d<-1e-9?'▼':'—');
-        dlEl.textContent = '前年比 ' + arrow + ' ' + fmt(Math.abs(d),cd.dec) + (cd.unit?' '+cd.unit:'');
-      }
-    }
-    drawLineCv(document.getElementById('stc'+i), series, cd.color);
+  STGROUPS.forEach(function(g,gi){
+    g.cards.forEach(function(cd,ci){
+      var seriesList = [];
+      cd.subs.forEach(function(sb,si){
+        var series = S.hist.map(function(r){ return (r.length>sb.c && typeof r[sb.c]==='number') ? r[sb.c]/sb.div : null; });
+        seriesList.push(series);
+        var defined = series.filter(function(v){ return v!=null; });
+        var cur = defined.length ? defined[defined.length-1] : null;
+        var prev = defined.length>1 ? defined[defined.length-2] : null;
+        var valEl = document.getElementById('stv'+gi+'_'+ci+'_'+si), dlEl = document.getElementById('std'+gi+'_'+ci+'_'+si);
+        if (cur==null){ valEl.textContent='—'; dlEl.textContent='データなし'; }
+        else {
+          valEl.innerHTML = fmt(cur,sb.dec) + (sb.unit?'<span class="unit">'+sb.unit+'</span>':'');
+          if (prev==null){ dlEl.textContent=''; }
+          else {
+            var d = cur - prev;
+            var arrow = d>1e-9?'▲':(d<-1e-9?'▼':'—');
+            dlEl.textContent = arrow + fmt(Math.abs(d),sb.dec);
+          }
+        }
+      });
+      drawLinesCv(document.getElementById('stc'+gi+'_'+ci), seriesList, cd.colors);
+    });
   });
 }
 function switchPolicyTab(showStat){
