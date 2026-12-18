@@ -584,7 +584,7 @@ function renderLog(){
       var box = document.createElement('div'); box.className='evopt';
       ev.opts.forEach(function(o,oi){
         var b = document.createElement('button'); b.className='optbtn'+(chosen===oi?' on':'');
-        b.textContent = o.t;
+        b.textContent = o.t || o.label;
         b.title = 'この対応方を選ぶと政策効果が変わり、債務にも影響します';
         b.addEventListener('click', function(){ if (!S.dec) S.dec={}; S.dec[a[0]]=oi; saveGame(); renderLog(); });
         box.appendChild(b);
@@ -696,7 +696,7 @@ function pauseForEvent(list){
     html += '<div style="margin:12px 0 6px"><b>'+ev.name+'</b>（'+(YEAR0+S.year)+'年〜 残り'+a[1]+'年）</div>'+
       '<div class="res">'+(ev.log||'')+'</div>'+
       (effText(ev,null) ? '<div class="ev-why">'+effText(ev,null)+'</div>' : '')+
-      '<div class="evopt">'+ev.opts.map(function(o,oi){ var et=optEffText(o); return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'"><span class="optt">'+o.t+'</span>'+(et?'<span class="opteff">'+et+'</span>':'')+'</button>'; }).join('')+'</div>';
+      '<div class="evopt">'+ev.opts.map(function(o,oi){ var et=optEffText(o); return '<button class="optbtn" data-ev="'+idx+'" data-oi="'+oi+'"><span class="optt">'+(o.t||o.label)+'</span>'+(et?'<span class="opteff">'+et+'</span>':'')+'</button>'; }).join('')+'</div>';
   });
   html += '</div>';
   ov.innerHTML=html;
