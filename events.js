@@ -150,7 +150,7 @@ window.JPE_EVENTS = [
    opts:[{label:'賃上げ・給付で需要を創る',eff:{wage:26,d:2.6,g:1.8,p:1.2},desc:'回復には財源と合意が必要'},
          {label:'コスト削減を促し構造調整',eff:{inv:5,g:1.0,work:-2.5,u:1.0},desc:'企業は強くなるが賃金は下がる'}]},
 
-  {id:'yencheaplife',name:'円安で生活必需品が高騰',once:true,w:5,dur:3,cond:function(S,P){return S.fx>=192;},
+  {id:'yencheaplife',name:'円安で生活必需品が高騰',once:true,w:5,dur:3,cond:function(S,P){return S.fx>=185;},
    eff:[{p:3.2,g:-1.4},{p:3.6,g:-1.6},{p:2.0}],
    opts:[{label:'食料・エネルギーに一時補助',eff:{debtAdd:28,p:-2.2,g:0.8,work:1},desc:'家計は助かるが円安は続く'},
          {label:'補助なし、所得で受け止める',eff:{wage:14,g:0.6,p:0.6},desc:'賃金は上がるが物価に追いつかない場合もある'}]},
