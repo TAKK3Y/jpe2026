@@ -12,10 +12,10 @@
 *{box-sizing:border-box; margin:0; padding:0;}
 html,body{background:var(--bg); color:var(--tx); font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:15px;}
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom, 0px));}
-header{position:sticky; top:0; z-index:10; background:#0f141b; border-bottom:1px solid #26313f; padding:10px 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-#yearLabel{font-size:19px; font-weight:700; color:var(--ac);}
-#scorePreview{color:var(--sub); font-size:13px;}
+header{position:sticky; top:0; z-index:10; background:#0f141b; border-bottom:1px solid #26313f; padding:6px 12px; display:flex; align-items:center; gap:10px;}
+#yearLabel{font-size:17px; font-weight:700; color:var(--ac);}
 .hdr-btns{margin-left:auto; display:flex; gap:6px;}
+.hdr-btns button{padding:5px 10px; font-size:13px; min-height:34px;}
 button{background:#253242; color:var(--tx); border:1px solid #33445a; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; min-height:44px;}
 button:active{transform:translateY(1px);}
 button:disabled{opacity:.4; cursor:default;}
@@ -87,8 +87,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <body>
 <header>
   <div id="yearLabel">2026年</div>
-  <div id="scorePreview"></div>
-  <div class="hdr-btns"><button id="btnHelp">遊び方</button><button id="btnNew">新ゲーム</button></div>
+  <div class="hdr-btns"><button id="btnNew">新ゲーム</button></div>
 </header>
 <main>
   <div class="rightcol">
@@ -610,8 +609,6 @@ function renderLog(){
 }
 function renderHeader(){
   document.getElementById('yearLabel').textContent = (YEAR0+S.year) + '年' + (S.year===0? '（開始）':'');
-  var idx = Math.round(realIdxRow(S.hist[S.hist.length-1]));
-  document.getElementById('scorePreview').textContent = '購買力指数 ' + idx + ' ／ ' + (YEARS-S.year) + '年残り';
   updateSeekUI();
 }
 function drawLinesCv(cv, seriesList, colors){
@@ -780,22 +777,7 @@ requestAnimationFrame(function seekAnim(){ updateSeekUI(); requestAnimationFrame
 document.getElementById('btnNew').addEventListener('click', function(){ if (confirm('現在の実験を捨てて新規開始しますか？')) newGame(); });
 document.getElementById('btnExport').addEventListener('click', exportSave);
 document.getElementById('btnImport').addEventListener('click', importSave);
-document.getElementById('btnHelp').addEventListener('click', function(){
-  var ov = document.getElementById('overlay'); ov.hidden=false;
-  ov.innerHTML = '<div class="panel"><h3>遊び方</h3>'+
-  '<div class="res">・年を進めるボタンはありません。デフォルトで1分=1年のペースで実時間に連動して自動進行し、下部の1×/2×/5×/10×で速度変更、一時停止ボタンで停止できます。下部のバーは現在の年が終了するまでの進捗表示で、年の初めにリセットされます。一度過ぎた年には戻せません。政策は変更しなければ翌年へ引き継がれます。</div>'+
-  '<div class="res">・スコアは' + (2026+YEARS) + '年時点の「1人当たり実質可処分所得」指数（2026年=100）。つまり同じ商品が何倍買えるようになるか。</div>'+
-  '<div class="res">・実質賃金を伸ばすには生産性投資（教育・R&D）、労働力（移民）、賃上げ環境（低い失業率）が効く。金利と円安はインフレで購買力を削る。</div>'+
-  '<div class="res">・政府債務が膨らみすぎると国債信用不安・円安・金利高の悪循環。財政は毎年の一次収支と利子で変化し続ける。</div>'+
-  '<div class="res">・人口は年齢コホートで動く。合計特殊出生率（初期1.15）×生産年齢人口で出生数が決まり、15年後に生産年齢人口へ、65歳で老年人口へ移動する。生産年齢人口（初期7,400万人）は毎年1,000万人超が65歳に到達し、出生数を上回るため減少し続ける。労働供給と社会保障負担に直接効く。</div>'+
-  '<div class="res">・ダッシュボードはカテゴリ分けなしで、系列カードを前から詰めて表示します（1ページ4枚、横スワイプ）。値はすべて比率・指数に統一しています: 「指数」は2026年=100、「%人口」は総人口に対する割合、扶養比は生産年齢人口に対する割合です。</div>'+
-  '<div class="res">・税率スライダー（所得税・消費税・法人税・相続・社会保険料）は0〜100%まで設定できます。税率0は歳入が給付を下回り国債増発・インフレに、100%は税収で債務が縮小する代わりに需要と可処分所得が落ちます。ダッシュボードの「所得税率」は所得税+社会保険料+5の合計負担率です。</div>'+
-  '<div class="res">・財政の規模(2026年初期): 社会保障給付≈112兆円 + 公共投資・教育・R&D・防衛≈20兆円 + その他経費≈12兆円 + 国債利子≈9.6兆円 = 政府支出≈154兆円/年（現実の国・地方合わせた財政支出≈160兆円相当）。歳入は税金≈80兆円 + 社会保険料≈51兆円。スライダーの横に兆円換算を表示します。</div>'+
-  '<div class="res">・改革の摩擦：一度に大きな政策転換をすると翌年の投資・成長が押し下げられる。段階的な改革が有利。</div>'+
-  '<div class="res">・大きなイベント（数年続くもの）では対応方針の選択を求められることがある。選択は物価・債務・成長に反映される。金融緩和（QE）は危機耐性を上げるが円安・インフレの副作用あり。</div>'+
-  '<div class="res">・毎年ランダムイベント（複数年にわたるものも含む）が発生。1年毎にブラウザへ自動セーブ。</div>'+
-  '<div class="row" style="margin-top:14px"><button onclick="closeOverlay()">閉じる</button></div></div>';
-});
+
 
 if (!loadGame()) freshGame();
 buildDash(); renderPolicies(); renderAll();
