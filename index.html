@@ -77,7 +77,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 .polinfo ul{margin:7px 0 0; padding-left:16px;}
 .polinfo li{font-size:11.8px; line-height:1.45; margin:3px 0; color:var(--sub);}
 .polinfo .now{font-size:11.5px; margin-top:8px; color:#cfe3f5;}
-.polinfo .tap{font-size:11px; color:#8ea6c0; margin-top:4px;}
+
 #savebox textarea{width:100%; min-height:70px; background:#11161e; color:#cfe3f5; border:1px solid #33445a; border-radius:8px; padding:8px; font-size:11px; margin:8px 0;}
 #savebox .row{display:flex; gap:8px; flex-wrap:wrap;}
 #saveInfo{font-size:12px; color:var(--sub);}
@@ -663,7 +663,6 @@ function bindPolSheetTap(){
     if (!openPolKey) return;
     var t = ev.target;
     if (t && t.closest){
-      if (t.closest('#polSheet')) return;
       if (t.closest('.ipill')) return;
     }
     closePolInfo();
@@ -699,13 +698,11 @@ function togglePolInfo(k){
   var nowTxt = '現在 ' + (d.options ? d.options[now] : (fmt(now, d.step<1?2:0)+(d.unit?(' '+d.unit):'')))
     + ' / 初期値 ' + (d.options ? d.options[d.def] : (fmt(d.def, d.step<1?2:0)+(d.unit?(' '+d.unit):'')))
     + (Math.abs(delta) < (d.step||1)/2 ? '（初期値のまま）' : '（初期値より '+(delta>0?'+':'')+fmt(delta, d.step<1?2:0)+'）');
-  e.innerHTML = '<div class="polhead"><h4>'+d.label+' — 動かすとどうなるか</h4></div>'
-    + '<div class="sum">'+doc.sum+'</div>'
+  e.innerHTML = '<div class="sum">'+doc.sum+'</div>'
     + '<div class="dirlab">上げると</div><div class="dir">'+chips(doc.up,false)+'</div>'
     + '<div class="dirlab">下げると</div><div class="dir">'+chips(doc.down,true)+'</div>'
     + '<ul>'+doc.pts.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ul>'
-    + '<div class="now">'+nowTxt+'</div>'
-    + '<div class="tap">画面のどこかをタップすると閉じます</div>';
+    + '<div class="now">'+nowTxt+'</div>';
   polInfoHome = e.parentNode;
   var sh = document.getElementById('polSheet');
   try{ if(sh){ sh.appendChild(e); sh.hidden = false; } else if(polInfoHome){ polInfoHome.appendChild(e); } }catch(err){}
