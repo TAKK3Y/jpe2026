@@ -78,6 +78,17 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #bigScore{font-size:44px; font-weight:800; color:var(--ac);}
 #overlay,#evPop .note{color:var(--sub); font-size:13px; margin:8px 0;}
 #overlay,#evPop .res{font-size:13px; margin:4px 0;}
+#advPop{position:fixed; left:12px; right:12px; bottom:calc(118px + env(safe-area-inset-bottom, 0px)); z-index:15; display:flex; justify-content:center; pointer-events:none;}
+#advPop[hidden]{display:none;}
+#advPop .panel{pointer-events:auto; background:#14231f; border:1px solid #35695c; border-left:4px solid #4bbf9f; border-radius:12px; max-width:520px; width:100%; max-height:52vh; display:flex; flex-direction:column; padding:13px 15px; box-shadow:0 8px 26px rgba(0,0,0,.5);}
+#advPop .advbody{overflow:auto; -webkit-overflow-scrolling:touch; min-height:0;}
+#advPop .advclose{margin-top:10px; padding:6px 12px; font-size:12.5px; flex:none;}
+#advPop .advtag{font-size:11px; color:#4bbf9f; letter-spacing:.05em;}
+#advPop h3{font-size:15.5px; margin:2px 0 6px;}
+#advPop .note{font-size:12.5px; margin:4px 0;}
+#advPop .res{font-size:12.5px; color:var(--sub); margin:4px 0;}
+#advPop ul{margin:6px 0 0; padding-left:18px;}
+#advPop li{font-size:12.5px; line-height:1.45; margin:4px 0;}
 @media (min-width:860px){
   main{display:grid; grid-template-columns:1.15fr .85fr; gap:14px; align-items:start;}
   .rightcol{display:block;}
@@ -131,6 +142,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 </div>
 <div id="overlay" hidden></div>
 <div id="evPop" hidden></div>
+<div id="advPop" hidden></div>
 
 <script src="events.js"></script>
 <script>
@@ -369,6 +381,74 @@ function computeResult(S){
   return {score:score, band:band, bandText:bandText, notes:notes, debtPeak:S.debtPeak, cpi:S.cpi, fx:S.fx, pop:S.pop, realGdp:S.realGdp, u:S.u};
 }
 
+// ---- 初心者向け診断: うまくいっていない局面を「現状+対策」のポップアップ候補として返す ----
+// 表示は UI 側（#advPop）。イベントポップ（#evPop）とは別枠で、同時に表示しない。
+function polOf(k){ for(var i=0;i<POL.length;i++){ if(POL[i].k===k) return POL[i]; } return null; }
+function diagnoseIssues(S,P){
+  var h=S.hist||[], n=h.length, out=[];
+  if(!n) return out;
+  var back=h[Math.max(0,n-6)];
+  var nominal=S.realGdp*S.cpi/100;
+  var dPct=S.debt/nominal*100, dPct0=(back[3]||0)/10, dDebt=dPct-dPct0;
+  var interest=S.debt*S.avgDebtRate, iShare=interest/Math.max(1,S.govSpend)*100;
+  var fx5=S.fx-(back[2]||0)/10, pop5=S.pop-(back[11]||0)/100;
+  var baseReal=INIT0.dpcPC/INIT0.cpi;
+  var realIdx=S.dpcPC/S.cpi/baseReal*100;
+  function sg(x,d){ return (x>=0?'+':'')+(+x).toFixed(d===undefined?0:d); }
+  function cur(k){ var d=polOf(k); return d? P[d.k] : 0; }
+  function lbl(k){ var d=polOf(k); return d? d.label : k; }
+  var rate=cur('rate'), qe=cur('qe'), con=cur('consumption'), ssi=cur('ssi'), ben=cur('benefit');
+  var taxStep=Math.min(10, Math.max(2, Math.round(Math.abs(dDebt)/8)));
+  var fiscalTips=[
+    '税を上げる: '+lbl('consumption')+' '+con.toFixed(1)+'%→'+(con+taxStep).toFixed(1)+'%、'+lbl('income')+' '+cur('income').toFixed(1)+'%→'+(cur('income')+3).toFixed(1)+'%、'+lbl('ssi')+' '+ssi.toFixed(1)+'%→'+(ssi+2).toFixed(1)+'%',
+    '歳出を見直す: 社会保障給付水準 '+ben.toFixed(0)+' を下げる、'+lbl('infra')+' '+cur('infra').toFixed(1)+'%GDP・'+lbl('defense')+' '+cur('defense').toFixed(1)+'%GDP を削る',
+    '政策金利 '+rate.toFixed(2)+'%→'+(rate+1).toFixed(2)+'%（円高・物価抑制、ただし投資には逆風）'
+  ];
+  if (qe>0.05) fiscalTips.splice(2,0, lbl('qe')+' 現在 '+qe.toFixed(2)+'%GDP/年 → 0 に近づける（国債買入は円安・インフレ圧力になります）');
+  if (dDebt>=25 && S.fx>=180) out.push({key:'debtfx',sev:3,
+    title:'財政赤字が円安を招いています',
+    status:'国債債務は GDP比 '+dPct.toFixed(0)+'%（5年で'+sg(dDebt)+'%）、歳出のうち利子 '+iShare.toFixed(0)+'%。為替は '+S.fx.toFixed(0)+'円/ドル（5年で'+sg(fx5)+'円）、物価上昇率 '+S.pi.toFixed(1)+'%。',
+    why:'赤字→国債増加→円安→輸入物価高→利子増加、という悪循環です。',
+    tips:[fiscalTips[0],fiscalTips[1],fiscalTips[2],'為替介入を「円買い」にすると一時的に円高方向に動きます']});
+  if (iShare>=55 || dDebt>=60) out.push({key:'debt',sev:3,
+    title:'利子の支払いで財政が回らなくなっています',
+    status:'利子負担 '+interest.toFixed(0)+'兆円 = 歳出の '+iShare.toFixed(0)+'%。債務 GDP比 '+dPct.toFixed(0)+'%（5年で'+sg(dDebt)+'%）。',
+    why:'利子が膨らむと、税を上げても財政改善が利子に吸われます。',
+    tips:[fiscalTips[0],fiscalTips[1],fiscalTips[2]]});
+  else if (S.debtPeak>=320) out.push({key:'crisis',sev:3,
+    title:'債務が危機ラインに入りました',
+    status:'債務ピーク GDP比 '+S.debtPeak.toFixed(0)+'%。300%を超えると通貨・国債危機での減点が始まり、420%・600%で大きくなります（現在 '+dPct.toFixed(0)+'%）。',
+    why:'このまま赤字が続くと最終スコアが大きく下がります。',
+    tips:[fiscalTips[0],fiscalTips[1],fiscalTips[2]]});
+  if ((S.fx>=192 || fx5>=18) && S.year>=6) out.push({key:'fx',sev:2,
+    title:'円安で輸入物価が上がっています',
+    status:'1ドル '+S.fx.toFixed(0)+'円（5年で'+sg(fx5)+'円）。物価上昇率 '+S.pi.toFixed(1)+'%。',
+    why:'円安は輸出には有利ですが、エネルギー・食料の輸入価格を通じて手取りの実質価値を削ります。',
+    tips:['為替介入を「円買い（円高誘導）」にする','政策金利 '+rate.toFixed(2)+'%→'+(rate+1).toFixed(2)+'%','QE を減らす、財政赤字も縮める（債務が円安圧力になります）']});
+  if (S.pi>=5) out.push({key:'infla',sev:2,
+    title:'インフレが目標を超えています',
+    status:'物価上昇率 '+S.pi.toFixed(1)+'%（目安 2%前後）。',
+    why:'インフレが続くと実質可処分所得が減り、債務のリロール金利も上がります。',
+    tips:['政策金利 '+rate.toFixed(2)+'%→'+(rate+1.25).toFixed(2)+'%','QE を下げる','輸入依赖性を減らすため貿易開放度を保つ（現在 '+cur('openness').toFixed(0)+'）']});
+  if (S.u>=6) out.push({key:'unemp',sev:2,
+    title:'失業率が高めです',
+    status:'完全失業率 '+S.u.toFixed(1)+'%。',
+    why:'需要不足または労働需給のミスマッチが続くと成長が鈍ります。',
+    tips:[lbl('openness')+' '+cur('openness').toFixed(0)+' を上げる','法人税実効税率 '+cur('corp').toFixed(0)+'%を下げ投資を国内に残す（40%超は逆流）','移民受入 '+cur('immig').toFixed(0)+'千人/年の調整']});
+  if (pop5<=-600 || (S.tfr||1)<=0.85) out.push({key:'pop',sev:2,
+    title:'人口減少が加速しています',
+    status:'人口 '+S.pop.toFixed(0)+'万人（5年で'+sg(pop5,0)+'万人）、出生率 '+(S.tfr||0).toFixed(2)+'。',
+    why:'労働力と税収が減り、社会保障1人あたり負担が上がります。',
+    tips:[lbl('child')+' '+cur('child').toFixed(0)+'→'+(cur('child')+50).toFixed(0)+'（効果は15年後に出る）','移民受入 '+cur('immig').toFixed(0)+'千人/年を増やす（300千人超は社会摩擦）']});
+  if (realIdx<95 && S.year>=8) out.push({key:'income',sev:2,
+    title:'実質手取りが開始時を下回っています',
+    status:'実質可処分所得は開始時比 '+realIdx.toFixed(0)+'%。物価 '+ (S.cpi/100).toFixed(2) +'倍、為替 '+S.fx.toFixed(0)+'円。',
+    why:'スコアは実質手取りで決まるため、物価と負担の管理が直接効きます。',
+    tips:['QE と円安圧力を抑える','教育投資・R&D（現在 '+cur('educ').toFixed(1)+'・'+cur('rd').toFixed(1)+'%GDP）で生産性を保つ','税負担の積み過ぎは需要を削るため、税率は段階的に']});
+  out.sort(function(a,b){ return b.sev-a.sev; });
+  return out;
+}
+
 var SCALES = [10,10,10,100,1,1000000,10,10,10,100,10,10,100,10,10,1000000,100,10,10,10,10,10,100,100,10];
 var SKEYS = ['realGdp','cpi','fx','pop','debt','avgDebtRate','eduStock','rdStock','K','u','incPC','dpcPC','pi','dirApplied','conApplied','partApplied','gApplied','debtPeak','govSpend','working','old','young','tfr','births','labor'];
 function packSave(S,P,rngState){
@@ -376,7 +456,7 @@ function packSave(S,P,rngState){
   var s = SKEYS.map(function(k,i){ return Math.round((typeof S[k]==='number'?S[k]:0)*SCALES[i]); });
   var dkeys = Object.keys(S.dec||{});
   var d = dkeys.map(function(k){ return [k, S.dec[k]]; });
-  return {v:5, y:S.year, r:rngState, p:p, s:s, h:S.hist, e:S.active, d:d, f:Object.keys(S.everFired||{})};
+  return {v:5, y:S.year, r:rngState, p:p, s:s, h:S.hist, e:S.active, d:d, f:Object.keys(S.everFired||{}), a:Object.keys(S.advShown||{}).map(function(k){ return [k, S.advShown[k], (S.advCounts&&S.advCounts[k])||0]; }), c:(S.advCount||0), n:Object.keys(S.advCounts||{}).map(function(k){ return [k, S.advCounts[k]]; })};
 }
 function unpackSave(o){
   if (!o || (o.v!==3 && o.v!==4 && o.v!==5) || !Array.isArray(o.p) || !Array.isArray(o.s)) return null;
@@ -389,11 +469,15 @@ function unpackSave(o){
   if (typeof o.y==='number' && isFinite(o.y)) S.year = Math.min(YEARS, Math.max(0, Math.floor(o.y)));
   SKEYS.forEach(function(k,i){ var raw = (i < o.s.length) ? o.s[i] : NaN; S[k] = (typeof raw==='number' && isFinite(raw)) ? raw/SCALES[i] : (k in INIT0 ? INIT0[k] : 0); });
   S.everFired = {}; (Array.isArray(o.f)?o.f:[]).forEach(function(id){ if (typeof id==='string') S.everFired[id] = 1; });
+  S.advShown = {}; S.advCounts = {};
+  (Array.isArray(o.a)?o.a:[]).forEach(function(pair){ if (pair && pair.length>=2 && typeof pair[1]==='number' && typeof pair[0]==='string'){ S.advShown[pair[0]] = pair[1]; if (pair.length>=3 && typeof pair[2]==='number') S.advCounts[pair[0]] = pair[2]; } });
+  (Array.isArray(o.n)?o.n:[]).forEach(function(pair){ if (pair && pair.length===2 && typeof pair[0]==='string' && typeof pair[1]==='number') S.advCounts[pair[0]] = pair[1]; });
+  S.advCount = (typeof o.c==='number' && isFinite(o.c)) ? o.c : 0;
   (o.d||[]).forEach(function(pair){ if (pair && pair.length===2) S.dec[pair[0]] = pair[1]; });
   S.q = POL.map(function(d){ return P[d.k]; });
   return {S:S, P:P, rngState:o.r>>>0};
 }
-if (typeof window !== 'undefined') window.__JPE = {INIT0:INIT0, initState:initState, defaultPolicies:defaultPolicies, stepGame:stepGame, computeResult:computeResult, packSave:packSave, unpackSave:unpackSave, EVENTS:EVENTS, POL:POL, YEARS:YEARS, YEAR0:YEAR0};
+if (typeof window !== 'undefined') window.__JPE = {INIT0:INIT0, initState:initState, defaultPolicies:defaultPolicies, stepGame:stepGame, computeResult:computeResult, diagnoseIssues:diagnoseIssues, packSave:packSave, unpackSave:unpackSave, EVENTS:EVENTS, POL:POL, YEARS:YEARS, YEAR0:YEAR0};
 /*CORE-END*/
 </script>
 <script>
@@ -420,6 +504,7 @@ function loadGame(){
   var r = window.__JPE.unpackSave(o);
   if (!r) return false;
   S = r.S; P = r.P; rngState = r.rngState; finished = (S.year >= YEARS);
+  loadAdviceState();
   saveGame();
   return true;
 }
@@ -668,6 +753,7 @@ function advanceYear(){
   var before = {}; (S.active||[]).forEach(function(a){ before[a[0]]=1; });
   var res = window.__JPE.stepGame(S,P,rngState);
   S = res.S; rngState = res.rngState;
+  syncAdviceState();
   saveGame();
   renderAll();
   var fresh = choiceEvents().filter(function(a){ return !before[a[0]]; });
@@ -676,6 +762,7 @@ function advanceYear(){
     finished = true; playing = false; clearTimeout(timerId);
     updatePlayUI(); showResult(); return;
   }
+  maybeAdvise();
 }
 function choiceEvents(){
   var out=[];
@@ -688,6 +775,7 @@ function choiceEvents(){
 var popResume=false;
 function pauseForEvent(list){
   if (document.getElementById('evPop').hidden) popResume = playing;
+  closeAdvice(); // イベントポップとアドバイスを同時に出さない
   setPlaying(false);
   var ov=document.getElementById('evPop'); ov.hidden=false;
   var html='<div class="panel">';
@@ -710,8 +798,51 @@ function pauseForEvent(list){
       if (rest.length){ pauseForEvent(rest); return; }
       ov.hidden=true;
       if (popResume && !finished) setPlaying(true); else updatePlayUI();
+      maybeAdvise();
     });
   });
+}
+
+// ---- 初心者向けアドバイスポップ（#advPop）。イベントポップ #evPop とは別枠で、同時には出さない ----
+var ADV_COOLDOWN = 16, ADV_KEY_MAX = 2, ADV_GAP = 4, ADV_MAX = 7, advTimer = null;
+var advShown = {}, advCounts = {}, advCount = 0, advLastYear = -99;
+function syncAdviceState(){ if (S){ S.advShown = advShown; S.advCounts = advCounts; S.advCount = advCount; } }
+function loadAdviceState(){ if (S && S.advShown){ advShown = S.advShown; advCount = S.advCount||0; } else { advShown = {}; advCount = 0; }
+  advCounts = (S && S.advCounts) ? S.advCounts : {}; }
+function maybeAdvise(){
+  if (!S || finished) return;
+  if (!document.getElementById('evPop').hidden || !document.getElementById('overlay').hidden) return;
+  var el = document.getElementById('advPop');
+  if (!el.hidden) return;
+  if (advCount >= ADV_MAX) return;
+  if (advLastYear>=0 && S.year-advLastYear < ADV_GAP) return;
+  var issues = window.__JPE.diagnoseIssues(S,P);
+  if (!issues.length) return;
+  var shown = advShown, cnts = advCounts, pick = null;
+  for (var i=0;i<issues.length;i++){
+    var k = issues[i].key, last = shown[k];
+    if (last!==undefined && (S.year-last < ADV_COOLDOWN || (cnts[k]||0) >= ADV_KEY_MAX)) continue;
+    pick = issues[i]; break;
+  }
+  if (!pick) return;
+  showAdvice(pick);
+}
+function showAdvice(it){
+  var el = document.getElementById('advPop');
+  el.innerHTML = '<div class="panel"><div class="advtag">アドバイス — 現状と対策</div><h3>'+it.title+'</h3><div class="advbody">'+
+    '<div class="note">'+it.status+'</div><div class="res">'+it.why+'</div>'+
+    '<ul>'+it.tips.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ul></div>'+
+    '<button class="advclose" id="advClose">了解（同じ警告は16年おき・最大2回）</button></div>';
+  el.hidden = false;
+  advShown[it.key] = S.year; advCounts[it.key] = (advCounts[it.key]||0)+1; advLastYear = S.year; advCount++; syncAdviceState(); saveGame();
+  var b = document.getElementById('advClose'); if (b) b.addEventListener('click', closeAdvice);
+  if (advTimer) clearTimeout(advTimer);
+  advTimer = setTimeout(closeAdvice, 30000);
+}
+function closeAdvice(){
+  var el = document.getElementById('advPop');
+  el.hidden = true; el.innerHTML = '';
+  if (advTimer){ clearTimeout(advTimer); advTimer = null; }
 }
 function showResult(){
   var r = window.__JPE.computeResult(S);
@@ -729,7 +860,7 @@ function showResult(){
   '</div>';
 }
 function closeOverlay(){ document.getElementById('overlay').hidden = true; }
-function newGame(){ freshGame(); try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); speed = 1; lastFrac = 0; playing = false; updatePlayUI(); }
+function newGame(){ closeAdvice(); freshGame(); advShown = {}; advCounts = {}; advCount = 0; advLastYear = -99; try{localStorage.removeItem(LSKEY);}catch(e){} renderPolicies(); saveGame(); renderAll(); closeOverlay(); speed = 1; lastFrac = 0; playing = false; updatePlayUI(); }
 
 function exportSave(){
   var payload = saveGame();
@@ -744,6 +875,7 @@ function importSave(){
   var r = window.__JPE.unpackSave(o);
   if (!r){ document.getElementById('saveInfo').textContent='読み込み失敗: 形式が不正（v3セーブデータのみ）'; return; }
   S=r.S; P=r.P; rngState=r.rngState; finished=(S.year>=YEARS);
+  loadAdviceState();
   saveGame(); renderPolicies(); renderAll();
   if (finished) showResult();
   document.getElementById('saveInfo').textContent = '読み込み成功（'+(2026+S.year)+'年時点）';
