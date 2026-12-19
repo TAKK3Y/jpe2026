@@ -58,6 +58,24 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 .prow .hint{font-size:11.5px; color:var(--sub); margin-top:2px;}
 .prow input[type=range]{width:100%; margin-top:8px; accent-color:var(--ac);}
 .prow select{width:100%; margin-top:8px; background:#253242; color:var(--tx); border:1px solid #33445a; border-radius:8px; padding:8px;}
+.pthead{display:flex; align-items:center; gap:6px;}
+.ipill{width:24px; height:24px; min-width:24px; border-radius:50%; border:1px solid #3b4d63; background:#22303f; color:#9fc3e8; font-size:13px; font-weight:800; font-style:italic; line-height:1; padding:0; cursor:pointer; font-family:Georgia,serif;}
+.pthead{gap:10px;}
+.ipill.on{background:var(--ac); color:#06213a; border-color:var(--ac);}
+#polSheet{position:fixed; left:12px; right:12px; bottom:calc(118px + env(safe-area-inset-bottom, 0px)); z-index:16; display:flex; justify-content:center; pointer-events:none;}
+#polSheet[hidden]{display:none;}
+.polinfo{pointer-events:auto; background:#121c27; border:1px solid #2b3a4c; border-left:3px solid var(--ac); border-radius:12px; max-width:520px; width:100%; max-height:52vh; overflow:auto; -webkit-overflow-scrolling:touch; padding:11px 13px; box-shadow:0 8px 26px rgba(0,0,0,.5);}
+.polinfo[hidden]{display:none;}
+.polinfo h4{font-size:13px; margin:0 0 4px;}
+.polinfo .sum{font-size:12px; color:var(--tx); line-height:1.45;}
+.polinfo .dirlab{font-size:11px; color:var(--sub); margin:8px 0 3px;}
+.polinfo .dir{display:flex; flex-wrap:wrap; gap:5px;}
+.polinfo .chip{font-size:11.5px; border:1px solid #2f4256; border-radius:6px; padding:3px 7px; background:#1b2531; color:#bfe6c9;}
+.polinfo .chip.dn{color:#ffd39a; border-color:#5a4630;}
+.polinfo ul{margin:7px 0 0; padding-left:16px;}
+.polinfo li{font-size:11.8px; line-height:1.45; margin:3px 0; color:var(--sub);}
+.polinfo .now{font-size:11.5px; margin-top:8px; color:#cfe3f5;}
+.polinfo .closepol{padding:6px 12px; font-size:12px; flex:none;}
 #savebox textarea{width:100%; min-height:70px; background:#11161e; color:#cfe3f5; border:1px solid #33445a; border-radius:8px; padding:8px; font-size:11px; margin:8px 0;}
 #savebox .row{display:flex; gap:8px; flex-wrap:wrap;}
 #saveInfo{font-size:12px; color:var(--sub);}
@@ -143,6 +161,7 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 <div id="overlay" hidden></div>
 <div id="evPop" hidden></div>
 <div id="advPop" hidden></div>
+<div id="polSheet" hidden></div>
 
 <script src="events.js"></script>
 <script>
@@ -167,6 +186,25 @@ var POL = [
  {k:'immig',label:'年間移民受入',min:0,max:2000,step:25,def:30,unit:'千人/年',grp:'国際・移民',hint:'労働力↑失業↓。300千人/年を超えると社会摩擦で成長・投資が損なわれる。現実の受入は約16〜30万人/年'},
   {k:'qe',label:'日銀の国債買入（QE）',min:0,max:4,step:0.25,def:0,unit:'%GDP/年',grp:'金融・為替',hint:'上げる→長期金利を抑え債務リロールの雪崩を防ぐ。ただし円安・インフレ圧力（財政ファイナンス）'}
  ];
+// 各政策の説明（「i」マークで表示）。実測値は core を node で走らせた5シード平均（50年、他は初期値）
+var POLDOC = {
+ income:{sum:'手取りと消費を真っ直撃する税の柱。上げれば税収増・需要減。',up:['税収↑','物価↓','債務↓','手取り↓','消費・成長↓'],down:['手取り↑','消費・需要↑','税収↓','債務↑'],pts:['10%→20%で50年後の政府支出 629→429兆円、物価指数 262→211、スコア 56→74','20〜30%でスコアが最も高い（30%で87）。45%まで上げると消費が萎んで68に下落','手取りは即座に減る（20%で世帯可処分所得 679→511万円相当）']},
+ consumption:{sum:'最も税収/財政に効くレバー。ただし逆進的で、実質需要を一瞬押さえる。',up:['税収↑↑','財政改善','物価↑(一時的)','実質消費↓'],down:['税収↓','財政悪化','消費↑'],pts:['10%→20%で政府支出 629→337兆円、スコア 56→100（C帯）','30%超だと効果が反転し始め、45%で65','0%にすると財源が足りずスコア15（E帯）']},
+ corp:{sum:'企業投資と生産性のスイッチ。下げれば投資・生産性↑、税収↓。',up:['税収↑','投資↓','生産性↓','40%超で資本が海外へ'],down:['投資↑','生産性↑','雇用↑','税収↓'],pts:['0%で生産性指数 208→357、GDP 612→763兆円','55%だと生産性 103、GDP 486兆円まで落ちる','減税で空いた財源は消費税・所得税で補う設計']},
+ inherit:{sum:'税収への寄与は小さい。事業承継への影響が主。',up:['税収↑(小)','事業承継・投資↓'],down:['資産移転が円滑に','税収↓(小)'],pts:['30%超で承継と投資が阻害される','実測スコアは 15%→30%→50% で 56→60→57 とほぼ横ばい。優先度は低い']},
+ ssi:{sum:'社会保障の財源。削ると社会保障が破綻する。',up:['財源↑','財政改善','負担感↑','参加率やや↓'],down:['財源↓','財政悪化','手取り↑'],pts:['0%にすると財源が消え政府支出 629→1230兆円、債務GDP比532→706%、物価 262→443、スコア -1（E帯）','25%で81（債務361%）、35%で89（債務66%）だが手取りは 679→407万円相当へ']},
+ benefit:{sum:'年金・医療・介護など給付の総量。出生と消費を支えるが財政を圧迫する。',up:['出生率↑','消費↑','財政負担↑↑','債務・円安・インフレ'],down:['財政改善','出生率↓','消費↓','失業↑'],pts:['40に削るとスコア91（C）だが出生率1.15→1.02、人口7900→7500万人、失業3.55%','140でスコア-7（債務660%）、180で-47（債務942%、物価656、政府支出2488兆円）','70に下げるとスコア100（C帯・債務190%）まで持ち直せる。実測の最適域は70〜90']},
+ child:{sum:'出生率を数年遅れで押し上げ、15年後に労働力を増やす。',up:['出生率↑','15年後の生産年齢人口↑','財政負担↑'],down:['出生率↓','将来の人口・労働力↓'],pts:['0だと出生率0.68、50年後人口6900万人、スコア44','150で出生率1.31、人口8300万人、スコア66。200だと62に下落（逓減）','移民と併用すると効く（支援150+移民150千人で失業1.9%、スコア73）']},
+ infra:{sum:'生産性の土台。削ると静かに成長力が落ち、積み過ぎは財政を圧迫。',up:['生産性↑','雇用↑','財政負担↑'],down:['生産性↓','成長↓','財政は楽に'],pts:['0でGDP 612→591兆円、スコア54','1.5%GDPでGDP 653兆円、失業2.63%、スコア59','3%まで積むと政府支出759兆円に増えてスコアは58に横ばい']},
+ educ:{sum:'人的資本。効くが遅く、効果が逓減する。',up:['生産性↑(数年遅れ)','失業↓','財政負担↑'],down:['失業↑','生産性↓'],pts:['0で失業3.2%、スコア59。0.4%で61と小刻み','1.5%超ではスコアが下がり始める（16政策のなかで最も逓減が早い）']},
+ rd:{sum:'技術と産業の底上げ。生産性は上がるが即効性はない。',up:['生産性↑','投資誘発','財政負担↑'],down:['生産性↓','技術流出'],pts:['2%GDPまで積むとGDP 612→685兆円、だがスコアは58とほぼ横ばい','効果は数年遅れ・逓減。教育より強いが限度がある']},
+ defense:{sum:'安全保障。薄すぎると成長と金融の両方にひびが出る。',up:['安全保障↑','財政負担↑'],down:['安全保障の空白','金融危機リスク↑','成長↓'],pts:['0.4%未満だと安全保障の空白で成長が阻まれ、国債・金融危機も起きやすい（スコア53→55）','1.5%で57だが2.5%だと物価306まで上がりスコア47']},
+ rate:{sum:'日本で最も効く（危ない）レバー。利子が債務の質を決める。',up:['円高','インフレ抑制','投資↓','国債利子↑↑'],down:['円安','投資↑','利子↓','輸入物価↑'],pts:['3%に利上げだと政府支出 629→1513兆円、債務GDP比 532→989%、平均利子率 3.3%→5.1%、スコア 56→-49（E帯）','0%ならスコア107（C帯）、債務GDP比146%、平均利子率0.9%','高金利はQEとセットでないと債務が爆発する（金利3%+QE2%/GDPでスコア56・債務435%に戻る）']},
+ fxInt:{sum:'円相場を直接動かす。輸入物価と輸出採算に効く。',up:['円買い: 円高・輸入物価↓・輸出採算↓'],down:['円売り: 円安・輸出・生産性↑・輸入物価↑'],pts:['円売りで50年後 181→207円、生産性 208→221、スコア56→62','円買いで 167円まで円高（スコアはほぼ変わらず55）','円売り+低金利0.5%でスコア97（C）。円買い+利上げ2%はスコア-4（E）まで落ちる']},
+ openness:{sum:'貿易・投資の自由度。閉じると生産性と雇用に響く。',up:['輸出・生産性↑','失業↓','貿易摩擦リスク↑'],down:['輸入コスト↑','生産性↓','失業↑'],pts:['10まで閉じると失業4.4%、生産性154、スコア40（E帯）','85でスコア63・失業2.39%。100だと貿易摩擦で55に下落']},
+ immig:{sum:'労働力を最も速く補う。人口減少への直接策。',up:['労働力↑','失業↓','人口↑','社会摩擦↑'],down:['労働力不足','失業↑','人口減'],pts:['0だと50年後人口7700万人、スコア57','100千人/年で失業2.97→1.93%、200千人でスコア69・人口8700万人','400千人/年を超えると生産性が191まで下がる（社会摩擦）']},
+ qe:{sum:'日銀が国債を買って長期金利を抑える。債務リロールの雪崩を防ぐが、インフレ源にもなる。',up:['長期金利↓','円安','インフレ圧力','名目手取り↑'],down:['金利↑','円高','債務リロールリスク↑'],pts:['QE 1%GDP/年で平均利子率 3.3%→1.1%、債務GDP比 532→245%、スコア 56→103（C帯）','2で88（物価309）、3で71（379）、4だけで52（472）','QE4+金利0はスコア38（E帯）・物価578 — 使い過ぎはインフレで返って悪い']}
+};
  var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,child:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
 function defaultPolicies(){ var p={}; POL.forEach(function(d){p[d.k]=d.def;}); return p; }
 
@@ -477,7 +515,7 @@ function unpackSave(o){
   S.q = POL.map(function(d){ return P[d.k]; });
   return {S:S, P:P, rngState:o.r>>>0};
 }
-if (typeof window !== 'undefined') window.__JPE = {INIT0:INIT0, initState:initState, defaultPolicies:defaultPolicies, stepGame:stepGame, computeResult:computeResult, diagnoseIssues:diagnoseIssues, packSave:packSave, unpackSave:unpackSave, EVENTS:EVENTS, POL:POL, YEARS:YEARS, YEAR0:YEAR0};
+if (typeof window !== 'undefined') window.__JPE = {INIT0:INIT0, initState:initState, defaultPolicies:defaultPolicies, stepGame:stepGame, computeResult:computeResult, diagnoseIssues:diagnoseIssues, packSave:packSave, unpackSave:unpackSave, EVENTS:EVENTS, POL:POL, POLDOC:POLDOC, YEARS:YEARS, YEAR0:YEAR0};
 /*CORE-END*/
 </script>
 <script>
@@ -591,10 +629,13 @@ function renderPolicies(){
     groups[g].forEach(function(d){
       var row = document.createElement('div'); row.className='prow';
       var head = document.createElement('div'); head.className='pt';
-      head.innerHTML = '<span>'+d.label+'</span><span class="pv" id="pv_'+d.k+'"></span>';
+      head.innerHTML = '<span>'+d.label+'</span><span class="pthead"><span class="pv" id="pv_'+d.k+'"></span>'
+        + '<button class="ipill" id="pi_'+d.k+'" type="button" aria-label="この政策の影響の説明">i</button></span>';
       row.appendChild(head);
       var hint = document.createElement('div'); hint.className='hint'; hint.textContent = d.hint||'';
       row.appendChild(hint);
+      var info = document.createElement('div'); info.className='polinfo'; info.id='info_'+d.k; info.hidden = true;
+      row.appendChild(info);
       if (d.options){
         var sel = document.createElement('select');
         d.options.forEach(function(o,i){ var op=document.createElement('option'); op.value=i; op.textContent=o; sel.appendChild(op); });
@@ -606,11 +647,56 @@ function renderPolicies(){
         inp.addEventListener('input', function(){ P[d.k] = parseFloat(inp.value); updatePolicyVals(); });
         row.appendChild(inp);
       }
+      (function(k, b){ if(b) b.addEventListener('click', function(){ togglePolInfo(k); }); })(d.k, head.querySelector('.ipill'));
       det.appendChild(row);
     });
     el.appendChild(det);
   });
   updatePolicyVals();
+}
+var openPolKey = null, advStash = null, polInfoHome = null;
+function anyPolInfoOpen(){ return openPolKey !== null; }
+// 政策説明を開いたときアドバイスを一時退避し、閉じたら同じ内容を出し直す（"表示済み"として数え直さない）
+function stashAdvice(){ var el=document.getElementById('advPop'); if(el && !el.hidden){ advStash=el.innerHTML; closeAdvice(); } }
+function restoreAdvice(){
+  if(!advStash) return;
+  var el=document.getElementById('advPop');
+  if(anyPolInfoOpen() || !el.hidden || !document.getElementById('evPop').hidden || !document.getElementById('overlay').hidden){ advStash=null; return; }
+  el.innerHTML = advStash; el.hidden = false; advStash = null;
+  var b=document.getElementById('advClose'); if(b) b.addEventListener('click', closeAdvice);
+  if(advTimer) clearTimeout(advTimer);
+  advTimer = setTimeout(function(){ advStash=null; closeAdvice(); }, 30000);
+}
+function closePolInfo(){
+  if(openPolKey){ var e=document.getElementById('info_'+openPolKey); var b=document.getElementById('pi_'+openPolKey); if(b) b.classList.remove('on');
+    if(e){ e.hidden=true; if(e.parentNode && e.parentNode.id==='polSheet' && polInfoHome) polInfoHome.appendChild(e); } }
+  var sh=document.getElementById('polSheet'); if(sh) sh.hidden=true;
+  openPolKey=null; restoreAdvice(); }
+function togglePolInfo(k){
+  if (openPolKey === k){ closePolInfo(); return; }
+  closePolInfo();
+  if (!document.getElementById('evPop').hidden || !document.getElementById('overlay').hidden) return; // イベントポップ操作中は開かない
+  var d = polOf(k), doc = window.__JPE.POLDOC[k]; if(!d||!doc) return;
+  var e = document.getElementById('info_'+k); if(!e) return;
+  var chips = function(arr, dn){ return arr.map(function(t){ return '<span class="chip'+(dn?' dn':'')+'">'+t+'</span>'; }).join(''); };
+  var now = P[k], delta = now - d.def;
+  var nowTxt = '現在 ' + (d.options ? d.options[now] : (fmt(now, d.step<1?2:0)+(d.unit?(' '+d.unit):'')))
+    + ' / 初期値 ' + (d.options ? d.options[d.def] : (fmt(d.def, d.step<1?2:0)+(d.unit?(' '+d.unit):'')))
+    + (Math.abs(delta) < (d.step||1)/2 ? '（初期値のまま）' : '（初期値より '+(delta>0?'+':'')+fmt(delta, d.step<1?2:0)+'）');
+  e.innerHTML = '<div class="polhead"><h4>'+d.label+' — 動かすとどうなるか</h4><button class="closepol" type="button">閉じる</button></div>'
+    + '<div class="sum">'+doc.sum+'</div>'
+    + '<div class="dirlab">上げると</div><div class="dir">'+chips(doc.up,false)+'</div>'
+    + '<div class="dirlab">下げると</div><div class="dir">'+chips(doc.down,true)+'</div>'
+    + '<ul>'+doc.pts.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ul>'
+    + '<div class="now">'+nowTxt+'</div>';
+  polInfoHome = e.parentNode;
+  var sh = document.getElementById('polSheet');
+  try{ if(sh){ sh.appendChild(e); sh.hidden = false; } else if(polInfoHome){ polInfoHome.appendChild(e); } }catch(err){}
+  e.hidden = false;
+  var b = document.getElementById('pi_'+k); if(b) b.classList.add('on');
+  e.querySelector('.closepol').addEventListener('click', closePolInfo);
+  openPolKey = k;
+  stashAdvice(); // 説明文とアドバイスポップを重ねない（閉じたら復帰）
 }
 function updatePolicyVals(){
   var nominal = S ? S.realGdp*S.cpi/100 : 699;
@@ -775,7 +861,7 @@ function choiceEvents(){
 var popResume=false;
 function pauseForEvent(list){
   if (document.getElementById('evPop').hidden) popResume = playing;
-  closeAdvice(); // イベントポップとアドバイスを同時に出さない
+  advStash = null; closeAdvice(); closePolInfo(); // イベントポップとアドバイス／政策説明を重ねない
   setPlaying(false);
   var ov=document.getElementById('evPop'); ov.hidden=false;
   var html='<div class="panel">';
@@ -812,6 +898,7 @@ function loadAdviceState(){ if (S && S.advShown){ advShown = S.advShown; advCoun
 function maybeAdvise(){
   if (!S || finished) return;
   if (!document.getElementById('evPop').hidden || !document.getElementById('overlay').hidden) return;
+  if (anyPolInfoOpen()) return; // 政策説明を開いている間はアドバイスを控える
   var el = document.getElementById('advPop');
   if (!el.hidden) return;
   if (advCount >= ADV_MAX) return;
