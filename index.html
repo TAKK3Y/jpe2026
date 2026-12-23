@@ -50,6 +50,8 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 .opteff .pie{white-space:nowrap;}
 .opteff .pie--perm{color:#9fb6d4;}
 .opteff .pie--prob{color:#ffd18a; font-weight:700;}
+.opteff .pie--fail{color:#ff9f9f;}
+.opteff .lbl{color:var(--sub); font-weight:700;}
 #evPop .evopt{display:flex; flex-direction:column; gap:8px; margin-top:8px;}
 #evPop .optbtn{display:block; width:100%; text-align:left; padding:9px 11px; font-size:13px; line-height:1.35;}
 #evPop .optt{display:block; font-weight:600;}
@@ -362,7 +364,7 @@ function stepGame(S, P, seedIn){
         addPerm(decRes[a.id] ? permOf(oo) : negPerm(permOf(oo)), (oo.t || oo.label) + (decRes[a.id] ? '（成功）' : '（失敗）'));
       }
       var useE = (decRes[a.id] === 0) ? failEff(oo) : (oo.eff || oo);
-      var AMP = 1.9;
+      var AMP = 2.6;
       for (var k2 in E){ if (useE[k2]) E[k2] += useE[k2]*AMP; }
       extraDebt += (useE.debtAdd||0)*AMP;
     }
@@ -829,16 +831,18 @@ var EFLAB = {g:'成長', p:'生産性', inv:'投資', d:'需要', i:'物価', wa
 function optEffText(o){
   var eff = (o && o.eff) || o || {};
   var parts = fmtEff(eff);
-  if (eff.debtAdd) parts.push('財政'+(eff.debtAdd>0?'+':'-')+Math.abs(eff.debtAdd)+'兆円');
-  var pm = (o && o.eff && o.eff.perm) || o.perm;
-  if (pm){ var pp=[]; PERMKEY.forEach(function(ky,pi3){ var v = pm[ky]; if (v) pp.push(PERMLAB[pi3]+(v>0?'+':'')+Math.round(v*100)/100+'（永続）'); }); if (pp.length) parts.push(pp.map(function(z){ return '<span class="pie pie--perm">'+z+'</span>'; }).join('・')); }
-  var body = parts.map(function(x){ return x.charAt(0)==='<' ? x : '<span class="pie">'+x+'</span>'; }).join('・');
+  if (eff.debtAdd) parts.push('財政'+(eff.debtAdd>0?'+':'')+Math.round(eff.debtAdd)+'兆円');
+  var wrap = function(arr, cls){ return arr.map(function(x){ return x.charAt(0)==='<' ? x : '<span class="pie'+(cls?' '+cls:'')+'">'+x+'</span>'; }).join('・'); };
   var pS = (typeof o.p==='number') ? o.p : 0.65;
+  var out = ['<span class="pie pie--prob">成功'+Math.round(pS*100)+'%</span>：'+wrap(parts)];
   var fkeys=[]; for (var fk in eff){ if (fk==='debtAdd'||fk==='perm') continue; if (eff[fk]) fkeys.push([fk, -0.55*eff[fk]]); }
   fkeys.sort(function(a,b){ return Math.abs(b[1]) - Math.abs(a[1]); });
-  var ftxt = fkeys.slice(0,2).map(function(kv){ var d=EFLAB[kv[0]] || kv[0]; return d+(kv[1]>0?'+':'')+Math.round(kv[1]*10)/10; }).join('・');
-  var head = '<span class="pie pie--prob">成功'+Math.round(pS*100)+'%</span>・失敗時 '+ftxt+'：';
-  return head + body;
+  var ftxt = fkeys.slice(0,3).map(function(kv){ var d=EFLAB[kv[0]] || kv[0]; return d+(kv[1]>0?'+':'')+Math.round(kv[1]*10)/10; });
+  if (eff.debtAdd) ftxt.push('財政+'+Math.round(eff.debtAdd*0.7)+'兆円');
+  if (ftxt.length) out.push('<span class="lbl">失敗時</span>：'+wrap(ftxt, 'pie--fail'));
+  var pm = (o && o.eff && o.eff.perm) || o.perm;
+  if (pm){ var pp=[]; PERMKEY.forEach(function(ky,pi3){ var v = pm[ky]; if (v) pp.push(PERMLAB[pi3]+(v>0?'+':'')+Math.round(v*100)/100); }); if (pp.length) out.push('<span class="lbl">成功時の永続</span>：'+wrap(pp, 'pie--perm')); }
+  return out.join('<br>');
 }
 function renderLog(){
   var ul = document.getElementById('log'); ul.innerHTML='';
