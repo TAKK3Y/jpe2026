@@ -47,6 +47,8 @@ h2{font-size:15px; color:var(--sub); margin:10px 0 8px; letter-spacing:.05em;}
 .optbtn{background:#1a2330; border:1px solid #33445a; color:#cfd8e3; border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer;}
 .optbtn:hover{border-color:#4a5b70;}
 .optbtn.on{border-color:var(--good); color:var(--good); font-weight:700;}
+.opteff .pie{white-space:nowrap;}
+.opteff .pie--perm{color:#9fb6d4;}
 #evPop .evopt{display:flex; flex-direction:column; gap:8px; margin-top:8px;}
 #evPop .optbtn{display:block; width:100%; text-align:left; padding:9px 11px; font-size:13px; line-height:1.35;}
 #evPop .optt{display:block; font-weight:600;}
@@ -215,7 +217,9 @@ var POLDOC = {
  var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,child:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
 // 政策レバーの効きを増幅する（スライダーの値はそのまま表示し、影響だけ大きくする）
 var POLAMP = 1.5;
-var TRUST0 = 640, TRUSTSPAN = 320;   // 債務GDP比がこの水準を超えると市場の信頼が剥がれる
+var TRUST0 = 640, TRUSTSPAN = 320;
+var PERMLAB = ['生産性','成長基調','物価圧力','雇用環境','労働参加','投資意欲'];
+var PERMKEY = ['p','g','i','u','work','inv'];   // 債務GDP比がこの水準を超えると市場の信頼が剥がれる
 var PBOUNDS = {}; POL.forEach(function(d){ PBOUNDS[d.k] = [d.min, d.max, d.def]; });
 function ampP(P){
   var out = {};
@@ -273,7 +277,7 @@ function initState(){
     u:2.5, pi:2.5, incPC:2633200, dpcPC:dpc,
     dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied,
     govSpend:benefits+goods+1608*0.006,
-    debtPeak:1608/699*100, active:[], dec:{}, everFired:{}, q:POL.map(function(d){return d.def;}), fric:0, ca:5, jgb:0,
+    debtPeak:1608/699*100, perm:[0,0,0,0,0,0], active:[], dec:{}, everFired:{}, q:POL.map(function(d){return d.def;}), fric:0, ca:5, jgb:0,
     hist:[encodeHistRow({realGdp:699, cpi:100, fx:162, debtPct:1608/699*100, u:2.5, dpcPC:dpc, pi:2.5, debt:1608, avgDebtRate:0.006, govSpend:benefits+goods+1608*0.006, incPC:2633200, pop:12380, eduStock:100, rdStock:100, K:100, dirApplied:32, conApplied:10, partApplied:part, gApplied:gApplied, fric:0, ca:5, jgb:0, working:7400, old:3540, young:1440, tfr:1.15, births:72, labor:labor})]
   };
 }
@@ -317,9 +321,19 @@ function stepGame(S, P, seedIn){
     if (rng() < wv/100){ actives.push({id:ev.id, rem:ev.dur}); started.push(ev); }
   });
   var E = {g:0,p:0,i:0,fx:0,inv:0,u:0,pop:0,d:0,wage:0,usInfl:0,usRate:0,fert:0,work:0};
+  var PK2 = ['p','g','i','u','work','inv'];
+  var PM = (S.perm && S.perm.length===6) ? S.perm.slice() : [0,0,0,0,0,0];
+  var nextPerm = PM.slice();
+  function addPerm(src, who){
+    if (!src) return; var hits=[];
+    for (var pi2=0; pi2<6; pi2++){ var v = src[PK2[pi2]]; if (!v) continue;
+      nextPerm[pi2] = clamp(nextPerm[pi2] + v, -1.2, 1.2); hits.push(PERMLAB[pi2] + (v>0?'+':'') + Math.round(v*100)/100); }
+    if (hits.length) logs.push('永続変化（'+who+'）: ' + hits.join(' / '));
+  }
   var extraDebt = 0;
   var decLog = S.decLog || {};
   var nextActives = [];
+  var startedOpts = {};
   actives.forEach(function(a){
     var ev = null; for (var j=0;j<EVENTS.length;j++) if (EVENTS[j].id===a.id){ ev = EVENTS[j]; break; }
     var yi = Math.min(ev.dur - a.rem, ev.eff.length-1);
@@ -332,7 +346,8 @@ function stepGame(S, P, seedIn){
     for (var k in E){ if (ef[k]) E[k] += ef[k]; }
     var di = S.dec ? S.dec[a.id] : null;
     if (di!=null){ decLog[a.id] = di; }
-    if (di!=null && ev.opts && ev.opts[di]){ var oee = ev.opts[di].eff || ev.opts[di]; var AMP = 1.35; for (var k2 in E){ if (oee[k2]) E[k2] += oee[k2]*AMP; } extraDebt += (oee.debtAdd||0)*AMP; }
+    if (di!=null && ev.opts && ev.opts[di] && decLog[a.id]===undefined){ addPerm(ev.opts[di].perm, (ev.opts[di].t || ev.opts[di].label)); }
+    if (di!=null && ev.opts && ev.opts[di]){ var oee = ev.opts[di].eff || ev.opts[di]; var AMP = 1.9; for (var k2 in E){ if (oee[k2]) E[k2] += oee[k2]*AMP; } extraDebt += (oee.debtAdd||0)*AMP; }
     if (a.rem > 1){ nextActives.push([a.id, a.rem-1]); }
     else if (started.indexOf(ev) < 0){ logs.push('収束: ' + ev.name); }
   });
@@ -341,11 +356,12 @@ function stepGame(S, P, seedIn){
   started.forEach(function(ev){ if (ev.once) everFired[ev.id] = 1; });
   nextActives.forEach(function(a){ if (S.dec && S.dec[a[0]]!=null) nextDec[a[0]] = S.dec[a[0]]; });
   started.forEach(function(ev){ logs.push('開始: ' + ev.name + '（' + ev.dur + '年続く）'); });
+  started.forEach(function(ev){ addPerm(ev.perm, ev.name); });
 
   var t = S.year + 1;
   var eduStock = S.eduStock*0.92 + P.educ*11;
   var rdStock = S.rdStock*0.92 + P.rd*12;
-  var gProd = clamp(0.25 + 0.40*Math.tanh((rdStock-100)/300) + 0.38*Math.tanh((eduStock-100)/300) + 0.003*(P.openness-70) + 0.14*(P.infra-0.9) - 0.10*Math.max(0, 0.5-P.infra) - 0.25*Math.max(0, 0.6-P.defense) + 0.075*(P.defense-0.8) - 0.011*Math.max(0, P.corp-45) + E.p - Math.max(0,(S.gApplied-26))*0.15 - 0.002*Math.max(0, debtPct0-250) - 0.40*trust, 0, 2.1);
+  var gProd = clamp(0.25 + 0.40*Math.tanh((rdStock-100)/300) + 0.38*Math.tanh((eduStock-100)/300) + 0.003*(P.openness-70) + 0.14*(P.infra-0.9) - 0.10*Math.max(0, 0.5-P.infra) - 0.25*Math.max(0, 0.6-P.defense) + 0.075*(P.defense-0.8) - 0.011*Math.max(0, P.corp-45) + E.p + PM[0] - Math.max(0,(S.gApplied-26))*0.15 - 0.002*Math.max(0, debtPct0-250) - 0.40*trust, 0, 2.1);
   var rp = Math.min(1.2, Math.max(0, debtPct0 - 250) * 0.011);
   var qeVal = clamp(P.qe||0, 0, 4);
   var trust = clamp((debtPct0 - TRUST0)/TRUSTSPAN, 0, 1);
@@ -355,7 +371,7 @@ function stepGame(S, P, seedIn){
   var immigW = P.immig*0.85/10;
   var tfr = clamp(S.tfr + 0.18*(fertTarget(S,P,E) - S.tfr), 0.5, 3.0);
   var births = Math.max(1, S.working*0.0085*tfr) + immigW*0.12;
-  var toWork = S.young/15*(1 + E.work/100);
+  var toWork = S.young/15*(1 + (E.work + PM[4]*45)/100);
   var toOld  = S.working*0.0198;
   var deathW = S.working*Math.max(0.0030, 0.0042 - 0.00001*t);
   var deathO = S.old*Math.max(0.0280, 0.0360 - 0.00003*t);
@@ -372,7 +388,7 @@ function stepGame(S, P, seedIn){
   var fric = 0;
   if (S.q){ var totq = 0; for (var qi = 0; qi < POL.length; qi++){ var pd = POL[qi]; var prevq = S.q[qi]; if (typeof prevq === 'number'){ totq += Math.abs(P[pd.k]-prevq)/((pd.max-pd.min)||1); } } if (totq > 0.15) fric = Math.min(2.2, totq - 0.15); }
   var soc = clamp(0.9*Math.pow(Math.max(0,P.immig-300)/1000,1.3) + 0.20*Math.max(0,P.openness-85)/15, 0, 1.6);
-  var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.045*Math.max(0,P.corp-40)*(0.6+P.openness/140) - 0.012*Math.max(0,P.inherit-30) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv + 0.15*qeVal - 0.95*fric - 0.65*soc - 0.08*Math.max(0,(S.gApplied-26)) - 0.9*trust, 0, 6.5);
+  var invG = clamp(1.3 + 0.045*(26-P.corp) - 0.045*Math.max(0,P.corp-40)*(0.6+P.openness/140) - 0.012*Math.max(0,P.inherit-30) - 0.12*(P.rate-1.25) + 0.010*(P.openness-70) + 0.010*(S.fx-162) + E.inv + PM[5]*3.2 + 0.15*qeVal - 0.95*fric - 0.65*soc - 0.08*Math.max(0,(S.gApplied-26)) - 0.9*trust, 0, 6.5);
   var K = S.K * (1 + invG/100);
   var potential = gProd + 0.62*laborG + 0.35*invG;  // 労働力減少(生産年齢人口)が潜在成長を削る
   var benefits = 112 * (P.benefit/100) * (S.cpi/100) * (pop/S.pop) * (1 - 0.03*Math.min(2, P.immig/1000));
@@ -385,9 +401,9 @@ function stepGame(S, P, seedIn){
     + 0.22*(1.75 - P.rate)
     + 0.0008*(S.fx - 162)
     + E.d, -3, 3);
-  var g = clamp(potential + demand + E.g - 1.15*fric - 0.9*soc, -5, 5.5);
+  var g = clamp(potential + demand + E.g + PM[1] - 1.15*fric - 0.9*soc, -5, 5.5);
   var realGdp = S.realGdp * (1 + g/100);
-  var uTarget = clamp(2.7 - 0.020*(P.openness-70) - 0.012*(26-P.corp) - 0.010*(P.immig-20) + 0.011*Math.max(0, 95-P.benefit) + E.u, 1.8, 9);
+  var uTarget = clamp(2.7 + PM[3] - 0.020*(P.openness-70) - 0.012*(26-P.corp) - 0.010*(P.immig-20) + 0.011*Math.max(0, 95-P.benefit) + E.u, 1.8, 9);
   var u = clamp(S.u + 0.35*(uTarget-S.u) + 0.20*Math.max(0,potential-g) - 0.20*Math.max(0,g-potential), 1.8, 12);
   var noise = (rng()+rng()+rng()+rng()+rng()+rng()-3) * 5.4;
   var effRate = P.rate + 0.9*clamp(S.pi - 2, -1, 2);
@@ -396,7 +412,7 @@ function stepGame(S, P, seedIn){
   var fx = clamp(S.fx * (1 + fxMove/100), 90, 240);
   var fxChg = (fx - S.fx)/S.fx*100;
   var pi = clamp(0.55*S.pi + 0.45*(1.15 + 0.8*(g-potential) + 0.28*fxChg
-             + 0.8*Math.max(0,P.consumption-S.conApplied) - 0.8*Math.max(0,S.conApplied-P.consumption) + Math.min(4.0, 0.012*Math.max(0,debtPct0-500)) + 0.45*qeVal + 0.20*Math.max(0, 1.25-P.rate) + 2.2*trust + 1.8*trust*Math.max(0, 1.25-P.rate) + E.i), -3, 40);
+             + 0.8*Math.max(0,P.consumption-S.conApplied) - 0.8*Math.max(0,S.conApplied-P.consumption) + Math.min(4.0, 0.012*Math.max(0,debtPct0-500)) + 0.45*qeVal + 0.20*Math.max(0, 1.25-P.rate) + 2.2*trust + 1.8*trust*Math.max(0, 1.25-P.rate) + E.i + PM[2]), -3, 40);
   var cpi = S.cpi * (1 + pi/100);
   var wageG = clamp(0.35 + gProd + 0.7*pi + 0.30*Math.min(2.5, Math.max(0,uTarget-u)) + 0.15*Math.max(0,g-potential) + E.wage, 0, 14);
   var incPC = S.incPC * (1 + wageG/100);
@@ -420,7 +436,7 @@ function stepGame(S, P, seedIn){
   var S2 = {year:t, realGdp:realGdp, cpi:cpi, fx:fx, pop:pop, debt:debt, avgDebtRate:avgDebtRate,
     eduStock:eduStock, rdStock:rdStock, K:K, u:u, pi:pi, incPC:incPC, dpcPC:dpcPC,
     dirApplied:dir, conApplied:P.consumption, partApplied:part, gApplied:Gshare,
-    dry:((started.length||nextActives.length)?0:((S.dry||0)+1)), govSpend:govSpend,    debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb, dec:nextDec, decLog:decLog, everFired:everFired, q:POL.map(function(d){return P[d.k];}), fric:fric,
+    dry:((started.length||nextActives.length)?0:((S.dry||0)+1)), govSpend:govSpend,    perm:nextPerm, debtPeak:debtPeak, active:nextActives, hist:hist, ca:ca, jgb:jgb, dec:nextDec, decLog:decLog, everFired:everFired, q:POL.map(function(d){return P[d.k];}), fric:fric,
     working:working, old:old, young:young, tfr:tfr, births:births, labor:L};
   return {S:S2, logs:logs, rngState:rng.getState()};
 }
@@ -443,7 +459,9 @@ function computeResult(S){
   score -= penalty;
   var band = score>=235?'S':score>=185?'A':score>=140?'B':score>=90?'C':score>=45?'D':'E';
   var bandText = {S:'黄金時代を築いた',A:'豊かさの拡大に成功',B:'安定成長を保った',C:'小幅な改善にとどまった',D:'ほぼ現状維持',E:'購買力は後退した'}[band];
+    var permTxt = (S.perm||[]).map(function(v,pi4){ return v ? PERMLAB[pi4]+(v>0?'+':'')+Math.round(v*100)/100 : null; }).filter(function(x){return x;}).join(' / ');
     var metrics = {
+      perm: permTxt,
       realDpcPC: S.dpcPC / S.cpi * 100 / 10000,
     dpcPC: S.dpcPC / 10000,
     incPC: S.incPC / 10000,
@@ -546,7 +564,7 @@ function packSave(S,P,rngState){
   var s = SKEYS.map(function(k,i){ return Math.round((typeof S[k]==='number'?S[k]:0)*SCALES[i]); });
   var dkeys = Object.keys(S.dec||{});
   var d = dkeys.map(function(k){ return [k, S.dec[k]]; });
-  return {v:5, y:S.year, r:rngState, p:p, s:s, h:S.hist, e:S.active, d:d, f:Object.keys(S.everFired||{}), a:Object.keys(S.advShown||{}).map(function(k){ return [k, S.advShown[k], (S.advCounts&&S.advCounts[k])||0]; }), c:(S.advCount||0), n:Object.keys(S.advCounts||{}).map(function(k){ return [k, S.advCounts[k]]; })};
+  return {v:5, y:S.year, r:rngState, p:p, s:s, m:(S.perm||[0,0,0,0,0,0]), h:S.hist, e:S.active, d:d, f:Object.keys(S.everFired||{}), a:Object.keys(S.advShown||{}).map(function(k){ return [k, S.advShown[k], (S.advCounts&&S.advCounts[k])||0]; }), c:(S.advCount||0), n:Object.keys(S.advCounts||{}).map(function(k){ return [k, S.advCounts[k]]; })};
 }
 function unpackSave(o){
   if (!o || (o.v!==3 && o.v!==4 && o.v!==5) || !Array.isArray(o.p) || !Array.isArray(o.s)) return null;
@@ -564,6 +582,7 @@ function unpackSave(o){
   (Array.isArray(o.n)?o.n:[]).forEach(function(pair){ if (pair && pair.length===2 && typeof pair[0]==='string' && typeof pair[1]==='number') S.advCounts[pair[0]] = pair[1]; });
   S.advCount = (typeof o.c==='number' && isFinite(o.c)) ? o.c : 0;
   (o.d||[]).forEach(function(pair){ if (pair && pair.length===2) S.dec[pair[0]] = pair[1]; });
+  S.perm = (Array.isArray(o.m) && o.m.length===6 && o.m.every(function(n){return typeof n==='number' && isFinite(n);})) ? o.m.slice() : [0,0,0,0,0,0];
   S.q = POL.map(function(d){ return P[d.k]; });
   return {S:S, P:P, rngState:o.r>>>0};
 }
@@ -791,7 +810,9 @@ function optEffText(o){
   var eff = (o && o.eff) || o || {};
   var parts = fmtEff(eff);
   if (eff.debtAdd) parts.push('財政'+(eff.debtAdd>0?'+':'-')+Math.abs(eff.debtAdd)+'兆円');
-  return parts.join('・');
+  var pm = (o && o.eff && o.eff.perm) || o.perm;
+  if (pm){ var pp=[]; PERMKEY.forEach(function(ky,pi3){ var v = pm[ky]; if (v) pp.push(PERMLAB[pi3]+(v>0?'+':'')+Math.round(v*100)/100+'（永続）'); }); if (pp.length) parts.push(pp.map(function(z){ return '<span class="pie pie--perm">'+z+'</span>'; }).join('・')); }
+  return parts.map(function(x){ return x.charAt(0)==='<' ? x : '<span class="pie">'+x+'</span>'; }).join('・');
 }
 function renderLog(){
   var ul = document.getElementById('log'); ul.innerHTML='';
@@ -1021,7 +1042,8 @@ function showResult(){
     ['政府債務', f(m.debtPct,0)+'%GDP', 'ピーク '+f(m.debtPeak,0)+'%GDP'],
     ['利子負担', f(m.iShare,1)+'%（歳出に占める）', '平均利子率 '+f(m.avgRate,2)+'% / '+f(m.interest,0)+'兆円'],
     ['政府歳出', f(m.govSpend,0)+'兆円', '給付+物品 '+f(m.gApplied,1)+'%GDP / 税負担 '+f(m.taxApplied,1)+'%'],
-    ['資本・知財', '資本 '+f(m.K,0)+' / 教育 '+f(m.edu,0)+' / R&D '+f(m.rd,0), '2026年 100 / 100 / 100']
+    ['資本・知財', '資本 '+f(m.K,0)+' / 教育 '+f(m.edu,0)+' / R&D '+f(m.rd,0), '2026年 100 / 100 / 100'],
+    ['永続効果', m.perm || 'なし', 'イベントの選択で恒久的に変化した指標']
   ];
   var rows = cells.map(function(c){
     return '<div class="mrow"><span class="mlab">'+c[0]+'</span><span class="mval">'+c[1]+'</span><span class="msub">'+c[2]+'</span></div>';
