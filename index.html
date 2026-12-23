@@ -94,6 +94,11 @@ details.policy-group>summary{padding:11px 12px; font-weight:700; cursor:pointer;
 #overlay,#evPop{position:fixed; inset:0; z-index:20; background:rgba(8,11,16,.88); display:flex; align-items:center; justify-content:center; padding:16px;}
 #overlay[hidden],#evPop[hidden]{display:none;}
 #overlay,#evPop .panel{background:var(--card); border:1px solid #33445a; border-radius:14px; max-width:520px; width:100%; max-height:calc(100vh - 32px); overflow:auto; -webkit-overflow-scrolling:touch; padding:20px;}
+#metricGrid{margin:12px 0 4px;}
+.mrow{padding:7px 0; border-bottom:1px solid #22303f;}
+.mlab{display:block; font-size:12.5px; color:#9fb0c0;}
+.mval{display:block; font-size:16px; font-weight:700; margin-top:2px;}
+.msub{display:block; font-size:11.5px; color:#7d8ea0; margin-top:2px;}
 #overlay,#evPop h3{font-size:18px; margin-bottom:10px;}
 #bigScore{font-size:44px; font-weight:800; color:var(--ac);}
 #overlay,#evPop .note{color:var(--sub); font-size:13px; margin:8px 0;}
@@ -190,22 +195,22 @@ var POL = [
  ];
 // 各政策の説明（「i」マークで表示）。実測値は core を node で走らせた5シード平均（50年、他は初期値）
 var POLDOC = {
- income:{sum:'手取りと消費を真っ直撃する税の柱。上げれば税収増・需要減。',up:['税収↑','物価↓','債務↓','手取り↓','消費・成長↓'],down:['手取り↑','消費・需要↑','税収↓','債務↑'],pts:['10→30%でスコア 68→38・1人あたり可処分 640→330万円・物価231→166','0%にすると債務GDP比 626→736%・スコア38','中間（20%前後）が最も安定する']},
- consumption:{sum:'最も税収/財政に効くレバー。ただし逆進的で、実質需要を一瞬押さえる。',up:['税収↑↑','財政改善','物価↑(一時的)','実質消費↓'],down:['税収↓','財政悪化','消費↑'],pts:['10→20%でスコア 68→96（最良域）','30%超で反転し45%では20、物価は年に最大20%上がる','0%にするとスコア4・債務773%']},
- corp:{sum:'企業投資と生産性のスイッチ。下げれば投資・生産性↑、税収↓。',up:['税収↑','投資↓','生産性↓','40%超で資本が海外へ'],down:['投資↑','生産性↑','雇用↑','税収↓'],pts:['0%でスコア79・物価224','50%だとスコア-26・債務774%（投資と生産性が落ちる）','減税で空いた財源は消費税・所得税で補う設計']},
- inherit:{sum:'税収への寄与は小さい。事業承継・投資への影響が主（30%超で阻害）。',up:['税収↑(小)','事業承継・投資↓'],down:['資産移転が円滑に','税収↓(小)'],pts:['0%でスコア33・50%で23（基準68）','資産移転と投資の停滞が効いてくる','15%前後が無難']},
- ssi:{sum:'社会保障の財源（負担を上げると参加率はやや下がる）。削ると社会保障が破綻する。',up:['財源↑','財政改善','負担感↑','参加率やや↓'],down:['財源↓','財政悪化','手取り↑'],pts:['0%にするとスコア-12・物価426・円210円','35%でスコア79・物価187・可処分379万円だが負担は重い']},
- benefit:{sum:'年金・医療・介護など給付の総量（100≈112兆円/年）。出生と消費を支えるが財政を圧迫する。',up:['出生率↑','消費↑','財政負担↑↑','債務・円安・インフレ'],down:['財政改善','出生率↓','消費↓','失業↑'],pts:['40に削るとスコア81だが人口7400万人・失業3.6%','140でスコア-123・債務871%、180で-144・債務950%（通貨・国債危機）','財政を守りたいなら70〜90の実測最適域']},
- child:{sum:'出生率を数年遅れで押し上げ、15年後に労働力を増やす（100＝現行の児童手当・保育等、約4兆円/年）。',up:['出生率↑','15年後の生産年齢人口↑','財政負担↑'],down:['出生率↓','将来の人口・労働力↓'],pts:['0だと出生率0.7、50年後の人口6730万人、スコア12','150で出生率1.4・人口8586万人・スコア71','200で79。移民と併用するとさらに効く']},
- infra:{sum:'生産性の土台（現実の公共投資は概ね6〜8兆円＝0.9%GDP前後）。削ると静かに成長力が落ち、積み過ぎは財政を圧迫。',up:['生産性↑','雇用↑','財政負担↑'],down:['生産性↓','成長↓','財政は楽に'],pts:['0でスコア66・可処分602万円','3%GDPまで積むとスコア51・債務707%','積み過ぎは債務を膨らませる']},
- educ:{sum:'人的資本（現実の教育・科学費は約5〜6兆円）。効くが遅く、効果が逓減する。',up:['生産性↑(数年遅れ)','失業↓','財政負担↑'],down:['失業↑','生産性↓'],pts:['0でスコア61','2.5%まで積むとスコア40・債務678%（16政策で最も逓減が早い）']},
- rd:{sum:'技術と産業の底上げ（現実の政府R&D直接支援+産業補助は約2〜3兆円）。生産性は上がるが即効性はない。',up:['生産性↑','投資誘発','財政負担↑'],down:['生産性↓','技術流出'],pts:['0でスコア29','2.5%GDPでスコア90・物価215','効果は数年遅れ。教育より強い']},
- defense:{sum:'安全保障（現実は約5.4兆円＝0.8%GDP、GDP2%=14兆円相当）。薄すぎると成長と金融の両方にひびが出る。',up:['安全保障↑','財政負担↑'],down:['安全保障の空白','金融危機リスク↑','成長↓'],pts:['0でもスコア47だが安全保障の空白と危機リスクが増える','2%でスコア19・債務716%、4%だと8・債務735%']},
- rate:{sum:'日本で最も効く（危ない）レバー。利子が債務の質を決める。',up:['円高','インフレ抑制','投資↓','国債利子↑↑'],down:['円安','投資↑','利子↓','輸入物価↑'],pts:['0%でスコア105・債務GDP比233%','3%の利上げでスコア-206・債務1248%・物価8倍','6%以上では債務が1500%に爆発しスコア-214']},
- fxInt:{sum:'円相場を直接動かす。輸入物価と輸出採算に効く。',up:['円買い: 円高・輸入物価↓・輸出採算↓'],down:['円売り: 円安・輸出・生産性↑・輸入物価↑'],pts:['円売りで50年後210円・スコア89・物価217','円買いで184円だがスコア6まで低下（輸入物価と財政に響く）','円買い+利上げの組み合わせは特に破綻しやすい']},
- openness:{sum:'貿易・投資の自由度。閉じると生産性と雇用に響き、85超では貿易摩擦で投資が鈍る。',up:['輸出・生産性↑','失業↓','貿易摩擦リスク↑'],down:['輸入コスト↑','生産性↓','失業↑'],pts:['10まで閉じるとスコア-26・失業4.2%・債務777%','85でスコア31・失業2.4%。100だと摩擦で4まで下落']},
- immig:{sum:'労働力を最も速く補う人口減少への直接策（現実の受入は約16〜30万人/年）。',up:['労働力↑','失業↓','人口↑','社会摩擦↑'],down:['労働力不足','失業↑','人口減'],pts:['0だと50年後の人口7745万人・スコア40・円206円','200千人/年で人口9053万人・スコア46・失業2.0%','300千人/年で44、児童支援と併用で69まで持ち直せる（人口1.05億）']},
- qe:{sum:'日銀が国債を買って長期金利を抑える。債務リロールの雪崩を防ぐが、インフレ源にもなる。',up:['長期金利↓','円安','インフレ圧力','名目手取り↑'],down:['金利↑','円高','債務リロールリスク↑'],pts:['QE 1%GDP/年でスコア86・債務GDP比243%・物価270','2でスコア70・物価390、4だけで50・物価481','QE4+金利0はスコア-17・物価689 — 使い過ぎはインフレで返って悪い']},
+ income:{sum:'手取りと消費を真っ直撃する税の柱。上げれば税収増・需要減。',up:['税収↑','物価↓','債務↓','手取り↓','消費・成長↓'],down:['手取り↑','消費・需要↑','税収↓','債務↑'],pts:[['10→30%でスコア 95→73・1人あたり実質可処分 279→196万円・物価228→191','0%だとスコア92だが債務ピーク662%GDP・物価285','20%前後が財政と生活の平衡点']]},
+ consumption:{sum:'最も税収/財政に効くレバー。ただし逆進的で、実質需要を一瞬押さえる。',up:['税収↑↑','財政改善','物価↑(一時的)','実質消費↓'],down:['税収↓','財政悪化','消費↑'],pts:[['10→20%でスコア95→88だが債務ピーク560→231%GDPまで改善','30%で70、45%で44（実質可処分117万円まで落ちる）','0%だと86・債務734%GDP・物価349']]},
+ corp:{sum:'企業投資と生産性のスイッチ。下げれば投資・生産性↑、税収↓。',up:['税収↑','投資↓','生産性↓','40%超で資本が海外へ'],down:['投資↑','生産性↑','雇用↑','税収↓'],pts:[['0%でスコア92・実質可処分282万円だが債務602%GDP','50%だと65・債務742%GDP（投資と生産性が落ちる）','減税で空いた財源は消費税・所得税で補う設計']]},
+ inherit:{sum:'税収への寄与は小さい。事業承継・投資への影響が主（30%超で阻害）。',up:['税収↑(小)','事業承継・投資↓'],down:['資産移転が円滑に','税収↓(小)'],pts:[['0%でスコア92・50%で85（基準95）','資産移転と投資の停滞が効いてくる','15%前後が無難']]},
+ ssi:{sum:'社会保障の財源（負担を上げると参加率はやや下がる）。削ると社会保障が破綻する。',up:['財源↑','財政改善','負担感↑','参加率やや↓'],down:['財源↓','財政悪化','手取り↑'],pts:[['0%にするとスコア80・物価414・円203円','35%で75・物価183・実質可処分203万円だが負担は重い','取らないと物価と円で返ってくる']]},
+ benefit:{sum:'年金・医療・介護など給付の総量（100≈112兆円/年）。出生と消費を支えるが財政を圧迫する。',up:['出生率↑','消費↑','財政負担↑↑','債務・円安・インフレ'],down:['財政改善','出生率↓','消費↓','失業↑'],pts:[['80に削るとスコア94（債務302%GDP）だが人口7780万人・失業3.2%','140で56・債務864%・物価6.9倍、180で57・債務894%・物価8.7倍','財政を守りたいなら70〜90の実測最適域']]},
+ child:{sum:'出生率を数年遅れで押し上げ、15年後に労働力を増やす（100＝現行の児童手当・保育等、約4兆円/年）。',up:['出生率↑','15年後の生産年齢人口↑','財政負担↑'],down:['出生率↓','将来の人口・労働力↓'],pts:[['0だとスコア81・50年後の人口6770万人','150で92・人口8560万人','200で91・人口8800万人。移民と併用するとさらに効く']]},
+ infra:{sum:'生産性の土台（現実の公共投資は概ね6〜8兆円＝0.9%GDP前後）。削ると静かに成長力が落ち、積み過ぎは財政を圧迫。',up:['生産性↑','雇用↑','財政負担↑'],down:['生産性↓','成長↓','財政は楽に'],pts:[['0でスコア92・実質可処分272万円','3%GDPまで積むと96・債務628%GDP','積み過ぎは債務を膨らませる']]},
+ educ:{sum:'人的資本（現実の教育・科学費は約5〜6兆円）。効くが遅く、効果が逓減する。',up:['生産性↑(数年遅れ)','失業↓','財政負担↑'],down:['失業↑','生産性↓'],pts:[['0でスコア90','2.5%GDPまで積むと89・債務673%GDP（16政策で最も逓減が早い）','効果は数年遅れ']]},
+ rd:{sum:'技術と産業の底上げ（現実の政府R&D直接支援+産業補助は約2〜3兆円）。生産性は上がるが即効性はない。',up:['生産性↑','投資誘発','財政負担↑'],down:['生産性↓','技術流出'],pts:[['0でスコア94','2.5%GDPで97・実質可処分300万円','効果は数年遅れ。教育より強い']]},
+ defense:{sum:'安全保障（現実は約5.4兆円＝0.8%GDP、GDP2%=14兆円相当）。薄すぎると成長と金融の両方にひびが出る。',up:['安全保障↑','財政負担↑'],down:['安全保障の空白','金融危機リスク↑','成長↓'],pts:[['0でもスコア93だが安全保障の空白と危機リスクが増える','2%で94、4%だと87・債務696%GDP','薄すぎても積み過ぎても効く']]},
+ rate:{sum:'日本で最も効く（危ない）レバー。利子が債務の質を決める。',up:['円高','インフレ抑制','投資↓','国債利子↑↑'],down:['円安','投資↑','利子↓','輸入物価↑'],pts:[['0%でスコア104・債務ピーク235%GDP（最も効く安全域）','3%の利上げで32・債務1218%・物価8.4倍','6%以上では債務1500%に爆発してスコア27']]},
+ fxInt:{sum:'円相場を直接動かす。輸入物価と輸出採算に効く。',up:['円買い: 円高・輸入物価↓・輸出採算↓'],down:['円売り: 円安・輸出・生産性↑・輸入物価↑'],pts:[['円売りで50年後205円・スコア92','円買いで173円・スコア88（輸入物価と財政に響く）','円買い+利上げの組み合わせは特に破綻しやすい']]},
+ openness:{sum:'貿易・投資の自由度。閉じると生産性と雇用に響き、85超では貿易摩擦で投資が鈍る。',up:['輸出・生産性↑','失業↓','貿易摩擦リスク↑'],down:['輸入コスト↑','生産性↓','失業↑'],pts:[['10まで閉じるとスコア70・失業4.0%・債務754%GDP','85で83・失業2.4%','100だと摩擦で85・円207円']]},
+ immig:{sum:'労働力を最も速く補う人口減少への直接策（現実の受入は約16〜30万人/年）。',up:['労働力↑','失業↓','人口↑','社会摩擦↑'],down:['労働力不足','失業↑','人口減'],pts:[['0だと50年後の人口7740万人・スコア89・失業3.3%','200千人/年で人口9050万人・スコア99・失業1.8%','300千人/年で97（児童支援150と併用で人口1.05億）']]},
+ qe:{sum:'日銀が国債を買って長期金利を抑える。債務リロールの雪崩を防ぐが、インフレ源にもなる。',up:['長期金利↓','円安','インフレ圧力','名目手取り↑'],down:['金利↑','円高','債務リロールリスク↑'],pts:[['QE 1%GDP/年でスコア100・債務ピーク239%GDP','2で92・物価379、4だけで83・物価484','QE4+金利0は71・物価6.6倍 — 使い過ぎはインフレで返って悪い']]},
 };
  var PK = {income:10,consumption:10,corp:10,inherit:10,ssi:10,benefit:1,child:1,infra:10,educ:10,rd:10,defense:10,rate:100,openness:1,immig:1,fxInt:1,qe:100};
 // 政策レバーの効きを増幅する（スライダーの値はそのまま表示し、影響だけ大きくする）
@@ -422,23 +427,64 @@ function stepGame(S, P, seedIn){
 
 function computeResult(S){
   var baseReal = INIT0.dpcPC / INIT0.cpi;
-  var score = Math.round(S.dpcPC / S.cpi / baseReal * 100);
-  var penalty = 0, notes = [];
-  if (S.debtPeak > 1000){ penalty += 120; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
-  else if (S.debtPeak > 800){ penalty += 80; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
-  else if (S.debtPeak > 640){ penalty += 45; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
-  else if (S.debtPeak > 520){ penalty += 22; notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
-  else if (S.debtPeak > 420){ penalty += 10; notes.push('債務膨張（ピーク ' + Math.round(S.debtPeak) + '%GDP）'); }
-  if (S.cpi > 220 && S.cpi <= 600){ var ip = Math.min(55, Math.round((S.cpi-220)*0.18)); penalty += ip; notes.push('高インフレ（物価 ' + (S.cpi/100).toFixed(1) + '倍）'); }
-  if (S.cpi > 600){ penalty += 110; notes.push('ハイパーインフレ（物価 ' + (S.cpi/100).toFixed(1) + '倍）'); }
+  var nominal0 = 699;
+  // 購買力指数 = 1人あたり実質可処分所得（2026年=100）。50年の平均で評価する。
+  var purchaseEnd = S.dpcPC / S.cpi / baseReal * 100;
+  var sum=0, cnt=0;
+  for (var hi2=0; hi2<S.hist.length; hi2++){
+    var row=S.hist[hi2];
+    sum += (row[5]*1e4) / (row[1]/10) / baseReal * 100; cnt++;
+  }
+  var purchase = cnt ? sum/cnt : purchaseEnd;
+  // 恒常性割引：財政危機・高インフレ・実質GDP崩壊は「購買力を持続できない」ので掛かって減る。
+  var dur = 1;
+  if (S.debtPeak > 1000) dur *= 0.58;
+  else if (S.debtPeak > 800) dur *= 0.70;
+  else if (S.debtPeak > 640) dur *= 0.82;
+  else if (S.debtPeak > 520) dur *= 0.90;
+  dur *= clamp(1 - Math.max(0, S.cpi-240)/1500, 0.72, 1);
+  var gPeak0 = 0; for (var hg = 0; hg < S.hist.length; hg++){ if (S.hist[hg][0] > gPeak0) gPeak0 = S.hist[hg][0]; }
+  var gDrop0 = gPeak0 > 0 ? (gPeak0 - S.realGdp) / gPeak0 * 100 : 0;
+  dur *= clamp(1 - Math.max(0, gDrop0-15)/110, 0.68, 1);
+  var scorePur = purchase * dur;
+  var notes = [];
+  if (S.debtPeak > 420) notes.push('債務膨張（ピーク ' + Math.round(S.debtPeak) + '%GDP）');
+  if (S.debtPeak > 520) notes.push('通貨・国債危機（債務ピーク ' + Math.round(S.debtPeak) + '%GDP）');
+  if (S.cpi > 220) notes.push('物価 ' + (S.cpi/100).toFixed(1) + '倍');
+  if (S.pi >= 8) notes.push('インフレ率 ' + S.pi.toFixed(1) + '%/年');
   var gPeak = 0; for (var hi = 0; hi < S.hist.length; hi++){ if (S.hist[hi][0] > gPeak) gPeak = S.hist[hi][0]; }
   var gDrop = gPeak > 0 ? (gPeak - S.realGdp) / gPeak * 100 : 0;
-  if (gDrop > 18){ penalty += 60; notes.push('経済クラッシュ（実質GDPがピーク比 −' + Math.round(gDrop) + '%）'); }
-  if (penalty) notes.push('ペナルティ −' + penalty);
-  score -= penalty;
-  var band = score>=235?'S':score>=185?'A':score>=140?'B':score>=90?'C':score>=45?'D':'E';
-  var bandText = {S:'黄金時代を築いた',A:'豊かさの拡大に成功',B:'安定成長を保った',C:'小幅な改善にとどまった',D:'ほぼ現状維持',E:'購買力は後退した'}[band];
-  return {score:score, band:band, bandText:bandText, notes:notes, debtPeak:S.debtPeak, cpi:S.cpi, fx:S.fx, pop:S.pop, realGdp:S.realGdp, u:S.u};
+  if (gDrop > 18) notes.push('経済クラッシュ（実質GDPがピーク比 −' + Math.round(gDrop) + '%）');
+  var band, bandText;
+  if (scorePur>=108){ band='S'; bandText='豊かさを持続して拡大した'; }
+  else if (scorePur>=100){ band='A'; bandText='豊かさが持続的に伸びた'; }
+  else if (scorePur>=92){ band='B'; bandText='豊かさは確実に改善'; }
+  else if (scorePur>=82){ band='C'; bandText='ほぼ現状維持'; }
+  else if (scorePur>=65){ band='D'; bandText='購買力は後退'; }
+  else { band='E'; bandText='購買力が大きく損なわれた'; }
+  var metrics = {
+    purchase: scorePur, purchaseRaw: purchase, purchaseEnd: purchaseEnd, dur: dur,
+    realDpcPC: S.dpcPC / S.cpi * 100 / 10000,
+    dpcPC: S.dpcPC / 10000,
+    incPC: S.incPC / 10000,
+    cpi: S.cpi, pi: S.pi,
+    fx: S.fx,
+    realGdp: S.realGdp,
+    realGdpPC: S.realGdp * 1e8 / S.pop / 10000,
+    gDrop: gDrop,
+    pop: S.pop, tfr: S.tfr, births: S.births,
+    working: S.working, old: S.old, young: S.young, labor: S.labor, u: S.u,
+    part: S.partApplied,
+    debt: S.debt, debtPct: S.debt / (S.realGdp) * 100, debtPeak: S.debtPeak,
+    avgRate: S.avgDebtRate * 100, interest: S.debt * S.avgDebtRate,
+    iShare: S.debt * S.avgDebtRate / Math.max(1, S.govSpend) * 100,
+    govSpend: S.govSpend, gApplied: S.gApplied,
+    taxApplied: S.dirApplied + S.conApplied,
+    K: S.K, edu: S.eduStock, rd: S.rdStock, fric: S.fric
+  };
+  return {score:Math.round(scorePur), purchase:scorePur, purchaseRaw:purchase, dur:dur, band:band, bandText:bandText,
+          notes:notes, metrics:metrics,
+          debtPeak:S.debtPeak, cpi:S.cpi, fx:S.fx, pop:S.pop, realGdp:S.realGdp, u:S.u};
 }
 
 // ---- 初心者向け診断: うまくいっていない局面を「現状+対策」のポップアップ候補として返す ----
@@ -976,15 +1022,37 @@ function closeAdvice(){
 }
 function showResult(){
   var r = window.__JPE.computeResult(S);
+  var m = r.metrics;
   var ov = document.getElementById('overlay');
   ov.hidden = false;
-  var hist = S.hist || [];
+  function f(x,d){ return (x===undefined||x===null||isNaN(x))?'-':(+x).toFixed(d===undefined?0:d); }
+  function sg(x,d){ var v=+x; return (v>=0?'+':'')+f(v,d); }
+  var cells = [
+    ['購買力指数（スコア）', f(m.purchase,0), '50年平均の生購買力 '+f(m.purchaseRaw,0)+' × 恒常性 '+f(m.dur,2)+'（2026年=100）'],
+    ['1人あたり実質可処分所得', f(m.realDpcPC,1)+'万円', '2026年 '+f(INIT0.dpcPC/INIT0.cpi*100/10000,1)+'万円'],
+    ['1人あたり名目可処分所得', f(m.dpcPC,1)+'万円', '2026年 '+f(INIT0.dpcPC/10000,1)+'万円'],
+    ['1人あたり名目手取り', f(m.incPC,1)+'万円', '2026年 '+f(INIT0.incPC/10000,1)+'万円'],
+    ['消費者物価', f(m.cpi/100,2)+'倍', '上昇率 '+f(m.pi,1)+'%/年'],
+    ['円相場', f(m.fx,1)+'円/ドル', '2026年 162円'],
+    ['実質GDP', f(m.realGdp,0)+'兆円', 'ピーク比 '+sg(m.gDrop,1)+'%'],
+    ['1人あたり実質GDP', f(m.realGdpPC,1)+'万円', '2026年 '+f(699*1e8/12380/10000,1)+'万円'],
+    ['人口', f(m.pop/10000,3)+'億人', '2026年 1.238億人'],
+    ['出生率', f(m.tfr,2), '出生 '+f(m.births,1)+'万人/年'],
+    ['労働力人口', f(m.labor,0)+'万人', '失業率 '+f(m.u,1)+'% / 参加率 '+f(m.part,1)+'%'],
+    ['高齢者 / 年少', f(m.old,0)+'万人 / '+f(m.young,0)+'万人', '労働世代 '+f(m.working,0)+'万人'],
+    ['政府債務', f(m.debtPct,0)+'%GDP', 'ピーク '+f(m.debtPeak,0)+'%GDP'],
+    ['利子負担', f(m.iShare,1)+'%（歳出に占める）', '平均利子率 '+f(m.avgRate,2)+'% / '+f(m.interest,0)+'兆円'],
+    ['政府歳出', f(m.govSpend,0)+'兆円', '給付+物品 '+f(m.gApplied,1)+'%GDP / 税負担 '+f(m.taxApplied,1)+'%'],
+    ['資本・知財', '資本 '+f(m.K,0)+' / 教育 '+f(m.edu,0)+' / R&D '+f(m.rd,0), '2026年 100 / 100 / 100']
+  ];
+  var rows = cells.map(function(c){
+    return '<div class="mrow"><span class="mlab">'+c[0]+'</span><span class="mval">'+c[1]+'</span><span class="msub">'+c[2]+'</span></div>';
+  }).join('');
   ov.innerHTML = '<div class="panel">' +
    '<h3>' + (YEAR0+YEARS) + '年 — ' + YEARS + '年の結末' + '</h3>'+
        '<div id="bigScore">'+r.score+' <small style="font-size:15px;color:#9fb0c0">購買力指数 (2026=100)</small></div>'+
    '<div class="res" style="font-size:20px;font-weight:700">評価 '+r.band+' — '+r.bandText+'</div>'+
-   '<div class="res">実質GDP '+fmt(r.realGdp,0)+'兆円 ／ 人口 '+(r.pop/10000).toFixed(2)+'億人 ／ 失業率 '+fmt(r.u,1)+'% ／ '+fmt(r.fx,0)+'円/ドル</div>'+
-   '<div class="res">CPI '+fmt(r.cpi,0)+'（'+fmt(r.cpi/100,2)+'倍） ／ 債務ピーク '+fmt(r.debtPeak,0)+'%GDP</div>'+
+   '<div id="metricGrid">'+rows+'</div>'+
    (r.notes.length? '<div class="note">'+r.notes.join(' ／ ')+'</div>':'')+
    '<div class="row" style="margin-top:14px; display:flex; gap:8px;"><button onclick="closeOverlay()">続ける（閲覧）</button><button onclick="newGame()">新ゲーム</button></div>'+
   '</div>';
